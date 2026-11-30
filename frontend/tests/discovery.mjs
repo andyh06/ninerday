@@ -9,6 +9,8 @@ import { chromium } from "playwright";
 const fixture = JSON.parse(
   await readFile(new URL("../../evidence/parity-cases.json", import.meta.url)),
 )[0].expected;
+fixture.results[0].image_url = "https://events.example.invalid/poster.svg";
+fixture.results[1].image_url = "https://events.example.invalid/removed.png";
 const dist = fileURLToPath(new URL("../dist/", import.meta.url));
 const mime = {
   ".html": "text/html",
@@ -45,6 +47,10 @@ try {
       viewport: { width, height: 844 },
     });
     const page = await context.newPage();
+    await page.route(fixture.results[0].image_url, route => route.fulfill({
+      contentType:"image/svg+xml", body:'<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24"/>'
+    }));
+    await page.route(fixture.results[1].image_url, route => route.fulfill({status:404,body:""}));
     let mode = "pending",
       last,
       receive;
@@ -79,6 +85,13 @@ try {
       name: "Save " + first.title,
       exact: true,
     });
+    await page.waitForFunction(() => document.querySelector("img.event-photo")?.naturalWidth === 32);
+    const missingPhoto = page.getByRole("listitem").filter({has:page.getByRole("heading",{name:fixture.results[1].title,exact:true})});
+    await missingPhoto.locator("time.calendar").waitFor();
+    assert.equal(await page.title(),"NinerDay");
+    await page.getByRole("button",{name:"Campus",exact:true}).click();
+    assert.equal(await page.getByRole("region",{name:"Around campus"}).getByRole("link").count(),6);
+    await page.getByRole("button",{name:"Discover",exact:true}).click();
     await save.click();
     await page.reload();
     await page
@@ -140,7 +153,7 @@ try {
     console.log(
       "PASS isolated Chromium UI " +
         width +
-        "px: loading, ranked results, save, reload, saved_ids, unsave, validation, custom search, empty, 422, 503, offline, timeout, retry, layout",
+        "px: NinerDay header, campus links, organizer photo, missing-photo fallback, loading, ranked results, save, reload, saved_ids, unsave, validation, custom search, empty, 422, 503, offline, timeout, retry, layout",
     );
     await context.close();
   }

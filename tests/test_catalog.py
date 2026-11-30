@@ -46,6 +46,7 @@ class CatalogTests(unittest.TestCase):
 
     def test_live_request_uses_new_ids_and_fitted_model(self):
         e = {**serve.BUNDLE["catalog"][0], "id":"new-live-event", "start_at":"2098-01-03T12:00:00+00:00", "status":"active"}
+        e["image_url"] = "https://example.invalid/event.png"
         window = {"sources":{"ninerengage":"2098-01-01T08:00:00Z"}, "events":[e]}
         with patch("serve.current_window", return_value=window):
             payload = {"as_of":"2098-01-01T00:00:00Z"}
@@ -53,6 +54,7 @@ class CatalogTests(unittest.TestCase):
             self.assertEqual(r.status_code,200)
             self.assertEqual(r.json()["mode"],"model")
             self.assertEqual(r.json()["results"][0]["event_id"],e["id"])
+            self.assertEqual(r.json()["results"][0]["image_url"],e["image_url"])
             payload["saved_ids"]=[e["id"]]
             self.assertEqual(self.client.post("/live/recommendations",json=payload).json()["results"],[])
             payload["saved_ids"]=[serve.BUNDLE["excluded_ids"][0]]
