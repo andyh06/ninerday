@@ -5,7 +5,7 @@ ROOT = Path(__file__).resolve().parent
 image = (modal.Image.debian_slim(python_version='3.12')
          .pip_install_from_requirements(str(ROOT/'requirements-lock.txt'))
          .env({'CATALOG_SOURCE': 'supabase',
-               'ALLOWED_ORIGINS': 'https://charlotte-event-guide.vercel.app'})
+               'ALLOWED_ORIGINS': 'https://ninerday.vercel.app,https://charlotte-event-guide.vercel.app'})
          .add_local_file(ROOT/'catalog.py', '/root/catalog.py')
          .add_local_file(ROOT/'serve.py', '/root/serve.py')
          .add_local_file(ROOT/'pipeline_def.py', '/root/pipeline_def.py')
