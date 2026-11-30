@@ -1,8 +1,8 @@
 {
   "info": {
-    "name": "Group 13 D4 deployed Modal checks",
+    "name": "Charlotte Event Guide \u2014 deployed API",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Set base_url using configure_remote.py after deployment. This collection deliberately rejects localhost. Take real Postman screenshots of valid 200 and invalid 422 calls after running."
+    "description": "DTSC 3602 Group 13. Checks the deployed D5 service and the frozen D4 ranking contract."
   },
   "variable": [
     {
@@ -41,7 +41,8 @@
               "const b=pm.response.json();",
               "pm.test('Fitted artifact loaded',()=>pm.expect(b.artifact_loaded).to.eql(true));",
               "pm.test('Correct artifact',()=>pm.expect(b.artifact_id).to.eql('53e6aec34c8af66dd1fd'));",
-              "pm.test('Exact sklearn version',()=>pm.expect(b.sklearn_version).to.eql('1.8.0'));"
+              "pm.test('Exact sklearn version',()=>pm.expect(b.sklearn_version).to.eql('1.8.0'));",
+              "pm.test('Supabase catalog selected',()=>pm.expect(b.catalog_source).to.eql('supabase'));"
             ]
           }
         }

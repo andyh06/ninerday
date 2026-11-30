@@ -4,3 +4,12 @@ __pycache__/
 .env
 .modal.toml
 .vercel/
+node_modules/
+frontend/dist/
+.env.*
+!.env.example
+*.docx
+*.pdf
+*.zip
+playwright-report/
+test-results/

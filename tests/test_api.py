@@ -106,7 +106,7 @@ class PipelineTests(unittest.TestCase):
         np.testing.assert_array_equal(transform(rows),transform(altered))
 
     def test_cors_and_docs(self):
-        r = self.client.options('/recommendations',headers={'Origin':'https://example.vercel.app', 'Access-Control-Request-Method':'POST'})
+        r = self.client.options('/recommendations',headers={'Origin':'http://localhost:5173', 'Access-Control-Request-Method':'POST'})
         self.assertEqual(r.status_code,200)
         self.assertEqual(self.client.get('/docs').status_code,200)
         self.assertIn('/recommendations',self.client.get('/openapi.json').json()['paths'])

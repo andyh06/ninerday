@@ -13,6 +13,7 @@ from sklearn.utils.validation import check_is_fitted
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field, AwareDatetime, StringConstraints, field_validator
+from catalog import CatalogUnavailable, read_window
 from pipeline_def import EventProfileFeatures, recommend_bundle
 
 ARTIFACT_PATH = Path(os.environ.get('PIPELINE_PATH', Path(__file__).with_name('pipeline.joblib')))
@@ -42,12 +43,14 @@ except Exception as exc:
     LOAD_ERROR = type(exc).__name__
     logging.getLogger(__name__).error('Artifact unavailable (%s)', LOAD_ERROR)
 
-app = FastAPI(title='Charlotte Event Recommendations', version='4.0.0',
+app = FastAPI(title='Charlotte Event Recommendations', version='5.0.0',
               description='Frozen D3 logistic-regression pipeline. Academic prototype with AI-assigned relevance ratings.')
 # No credentials, no personal data storage. Restrict ALLOWED_ORIGINS when connecting the D5 frontend.
-origins = [s.strip() for s in os.environ.get('ALLOWED_ORIGINS', '*').split(',') if s.strip()]
+origins = [s.strip() for s in os.environ.get('ALLOWED_ORIGINS', 'http://localhost:5173,http://127.0.0.1:5173').split(',') if s.strip()]
 app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=False,
                    allow_methods=['GET','POST'], allow_headers=['Content-Type'])
+
+CATALOG_SOURCE = os.environ.get('CATALOG_SOURCE', 'bundle')
 
 Topic = Literal['technology','arts','sports','wellness','career','community','academic','culture']
 EventId = Annotated[str, StringConstraints(min_length=1, max_length=128, pattern=r'^[a-zA-Z0-9_-]+$')]
@@ -95,7 +98,7 @@ def require_bundle():
 def health():
     b = require_bundle()
     return {'status':'ok','artifact_loaded':True,'artifact_id':b['metadata']['artifact_id'],
-            'sklearn_version':sklearn.__version__}
+            'sklearn_version':sklearn.__version__, 'catalog_source':CATALOG_SOURCE}
 
 @app.get('/pipeline-info', responses={503: {'description': 'Artifact unavailable'}})
 def pipeline_info():
@@ -107,4 +110,12 @@ def recommendations(request: RecommendationRequest):
     profile = request.model_dump(mode='json')
     # UTC normalization matches the training snapshot; offset-equivalent requests produce equal scores.
     profile['as_of'] = request.as_of.astimezone(timezone.utc).isoformat()
+    if CATALOG_SOURCE == 'supabase':
+        try:
+            catalog = read_window(b, profile)
+        except CatalogUnavailable:
+            raise HTTPException(status_code=503, detail='Event catalog temporarily unavailable.')
+        b = {**b, 'catalog': catalog}
+    elif CATALOG_SOURCE != 'bundle':
+        raise HTTPException(status_code=503, detail='Event catalog configuration unavailable.')
     return recommend_bundle(b, profile, request.limit)

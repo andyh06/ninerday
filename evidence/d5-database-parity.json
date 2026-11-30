@@ -1,0 +1,39 @@
+{
+  "scope": "Local FastAPI replay of the response rows from the live Supabase d5_catalog_window SQL function. HTTP transport was substituted.",
+  "artifact_id": "53e6aec34c8af66dd1fd",
+  "rpc_rows": 560,
+  "snapshot_count": 915,
+  "all_fields_and_order_postgres_md5": "989398deca2a1508de83b7cd31971d67",
+  "cases": [
+    {
+      "interests": [
+        "technology",
+        "career"
+      ],
+      "candidates": 558,
+      "results": 10,
+      "max_delta_vs_original_bundle": 0,
+      "max_delta_vs_recorded_case": 0.0
+    },
+    {
+      "interests": [
+        "arts",
+        "culture"
+      ],
+      "candidates": 558,
+      "results": 10,
+      "max_delta_vs_original_bundle": 0,
+      "max_delta_vs_recorded_case": 2.220446049250313e-16
+    },
+    {
+      "interests": [
+        "sports",
+        "wellness"
+      ],
+      "candidates": 558,
+      "results": 10,
+      "max_delta_vs_original_bundle": 0,
+      "max_delta_vs_recorded_case": 2.220446049250313e-16
+    }
+  ]
+}

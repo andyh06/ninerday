@@ -1,1 +1,5 @@
-{"headers":[{"source":"/config.json","headers":[{"key":"Cache-Control","value":"no-store"}]}]}
+{
+  "rewrites": [
+    {"source": "/api/recommendations", "destination": "https://n-a-testing--charlotte-events-d4-api.us-east.modal.run/recommendations"}
+  ]
+}
