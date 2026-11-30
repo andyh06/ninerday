@@ -13,7 +13,7 @@ from sklearn.utils.validation import check_is_fitted
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field, AwareDatetime, StringConstraints, field_validator
-from catalog import CatalogUnavailable, read_window
+from catalog import CatalogUnavailable, current_window, read_window
 from pipeline_def import EventProfileFeatures, recommend_bundle
 
 ARTIFACT_PATH = Path(os.environ.get('PIPELINE_PATH', Path(__file__).with_name('pipeline.joblib')))
@@ -119,3 +119,29 @@ def recommendations(request: RecommendationRequest):
     elif CATALOG_SOURCE != 'bundle':
         raise HTTPException(status_code=503, detail='Event catalog configuration unavailable.')
     return recommend_bundle(b, profile, request.limit)
+
+
+class LiveRecommendationRequest(RecommendationRequest):
+    # New live feed IDs are legitimate even when the fitted artifact predates them.
+    @field_validator('saved_ids')
+    @classmethod
+    def known_ids(cls, values):
+        if BUNDLE and set(values).intersection(BUNDLE['excluded_ids']):
+            raise ValueError('Reserved event ID')
+        return values
+
+@app.post('/live/recommendations')
+def live_recommendations(request: LiveRecommendationRequest):
+    bundle = require_bundle()
+    profile = request.model_dump(mode="json")
+    profile['as_of'] = max(request.as_of, datetime.now(timezone.utc)).astimezone(timezone.utc).isoformat()
+    try:
+        snapshot = current_window(profile)
+    except CatalogUnavailable:
+        raise HTTPException(status_code=503, detail="Current campus calendar unavailable.")
+    excluded = set(bundle['excluded_ids'])
+    catalog = [e for e in snapshot['events'] if e['id'] not in excluded]
+    result = recommend_bundle({**bundle, 'catalog':catalog}, profile, request.limit)
+    result.update(mode="model", sources=snapshot["sources"],
+                  warnings=["Scores rank relevance. Confirm event details with the organizer."])
+    return result

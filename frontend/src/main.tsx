@@ -21,6 +21,7 @@ import {
   recommend,
   storageKey,
   topics,
+  todayET,
   windowLabel,
   type CampusEvent,
   type Filters,
@@ -31,7 +32,7 @@ type Tab = "Discover" | "Saved" | "About";
 type Search =
   | { state: "loading" }
   | { state: "error"; message: string }
-  | { state: "ready"; events: CampusEvent[] };
+  | { state: "ready"; events: CampusEvent[]; mode:"model"|"calendar"; sources:Record<string,string> };
 
 function EventRow({
   event,
@@ -144,7 +145,7 @@ function FiltersDialog({
           <input
             type="date"
             required
-            min="2020-01-01"
+            min={todayET()}
             max="2099-12-31"
             value={draft.date}
             onChange={(e) => setDraft({ ...draft, date: e.target.value })}
@@ -191,8 +192,8 @@ function App() {
       savedRef.current.map((e) => e.event_id),
       controller.signal,
     )
-      .then((events) => {
-        if (current) setSearch({ state: "ready", events });
+      .then((result) => {
+        if (current) setSearch({ state: "ready", ...result });
       })
       .catch((err) => {
         if (current)
@@ -277,10 +278,10 @@ function App() {
               </div>
               <div className="stub">
                 <span>
-                  <CalendarDays size={14} /> Demo window
+                  <CalendarDays size={14} /> Date range
                 </span>
                 <strong>{windowLabel(filters.date)}</strong>
-                <small>Nov 2026 archive</small>
+                <small>Eastern Time</small>
               </div>
             </section>
             <section className="interests" aria-label="Interests">
@@ -321,7 +322,7 @@ function App() {
           >
             <div className="section-line">
               <h2>
-                {tab === "Saved" ? "Saved events" : "Recommended for you"}
+                {tab === "Saved" ? "Saved events" : search.state === "ready" && search.mode === "model" ? "Recommended for you" : "Upcoming events"}
               </h2>
               {(tab === "Saved" || search.state === "ready") && (
                 <span className="count">
@@ -376,19 +377,12 @@ function App() {
             <span className="eyebrow">About the guide</span>
             <h1>Charlotte Event Guide</h1>
             <p>A DTSC 3602 academic prototype by Group 13 at UNC Charlotte.</p>
-            <h2>The event archive</h2>
-            <p>
-              Events come from Niner Engage and the UNC Charlotte Campus Events
-              calendar, captured November 16, 2026. Dates and times are shown in
-              Eastern Time. Open an event title for its official listing.
-            </p>
-            <h2>How recommendations work</h2>
-            <p>
-              Your interests, preferences, and saved events help rank events in
-              a 14-day window. The model learned from AI-assigned relevance
-              ratings. Ranking values describe relative fit, not the likelihood
-              of attendance.
-            </p>
+            <h2>Campus calendars</h2>
+            <p>Listings come from Niner Engage and the UNC Charlotte Campus Events calendar. The guide checks for updates every ten minutes while in use. Open an event title for the organizer’s latest details.</p>
+            {search.state === "ready" && Object.entries(search.sources).map(([source, stamp]) =>
+              <p key={source}>{source === "campusevents" ? "Campus Events" : "Niner Engage"} checked {formatET(stamp, {month:"short", day:"numeric", hour:"numeric", minute:"2-digit", timeZoneName:"short"})}.</p>)}
+            <h2>Finding events</h2>
+            <p>Upcoming events are listed by date and filtered by your interests and search terms. When personalized ranking is available, Recommended for you uses the group’s fitted model and your saved events.</p>
             <p>
               Saved events stay in this browser. Their IDs are included in your
               next search.

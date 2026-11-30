@@ -1,4 +1,6 @@
-import config from "../config.json";
+export function todayET() {
+  return new Intl.DateTimeFormat("en-CA", {timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+}
 
 export const topics = [
   "technology",
@@ -18,7 +20,7 @@ export type CampusEvent = {
   location: string | null;
   url: string | null;
   topics: string[];
-  score: number;
+  score?: number;
 };
 export type Filters = {
   interests: Topic[];
@@ -29,7 +31,7 @@ export type Filters = {
 export const initial: Filters = {
   interests: [],
   free_text: "",
-  date: "2026-11-15",
+  date: todayET(),
   limit: 10,
 };
 const eastern = "America/New_York";
@@ -57,19 +59,15 @@ export async function recommend(
   filters: Filters,
   ids: string[],
   signal: AbortSignal,
-): Promise<CampusEvent[]> {
-  const base = (import.meta.env.VITE_API_URL || config.apiBase).replace(
-    /\/$/,
-    "",
-  );
-  const res = await fetch(base + "/recommendations", {
+): Promise<{events: CampusEvent[], mode: "model" | "calendar", sources: Record<string,string>}> {
+  const res = await fetch("/api/live/recommendations", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     signal,
     body: JSON.stringify({
       interests: filters.interests,
       free_text: filters.free_text,
-      as_of: midnightET(filters.date),
+      as_of: new Date(Math.max(Date.now(), Date.parse(midnightET(filters.date)))).toISOString(),
       limit: filters.limit,
       saved_ids: ids,
     }),
@@ -83,7 +81,7 @@ export async function recommend(
   const body = await res.json();
   if (!Array.isArray(body.results))
     throw new Error("The event service returned an unreadable response.");
-  return body.results;
+  return {events:body.results, mode:body.mode === "model" ? "model" : "calendar", sources:body.sources || {}};
 }
 
 export const storageKey = "charlotte-event-guide.saved.v1";

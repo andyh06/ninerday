@@ -1,14 +1,14 @@
 # Charlotte Event Guide
 
-DTSC 3602, Group 13. A mobile-first event guide for a frozen UNC Charlotte campus calendar. The archive contains 915 serving events observed on November 16, 2026. The initial demo searches November 15–28 in Eastern Time. A different start date searches a new 14-day window. Official listings open from event titles.
+DTSC 3602, Group 13. Browse upcoming campus events starting today in Eastern Time. Current listings are imported from Niner Engage and UNC Charlotte Campus Events on demand, at most once per source every ten minutes. The About screen shows the last successful refresh for each available source.
 
 [Event guide](https://charlotte-event-guide.vercel.app), [Modal API](https://n-a-testing--charlotte-events-d4-api.us-east.modal.run), [API docs](https://n-a-testing--charlotte-events-d4-api.us-east.modal.run/docs)
 
 ## Architecture
 
-React, TypeScript, Vite, and a locally styled shadcn/ui Button power the frontend. The browser saves up to 50 events in local storage and sends their IDs with subsequent searches. In production Vercel forwards the recommendation POST to FastAPI on Modal.
+React, TypeScript, Vite, and a locally styled shadcn/ui Button power the frontend. The browser saves up to 50 events in local storage and sends their IDs with subsequent searches. The Vercel live route refreshes official RSS sources through a Supabase Edge Function, then calls FastAPI on Modal. If ranking is offline, the guide shows current listings in chronological order with topic and text filters.
 
-FastAPI loads the verified fitted bundle once per process. The D5 Modal configuration uses the Supabase snapshot window, including saved events outside the search dates. The original D4 ranking code handles duplicates, grouped events, saved-event features, omissions, and score ties. The scores represent relative relevance learned from AI-assigned ratings. The service returns HTTP 503 when the catalog read fails.
+FastAPI loads the verified fitted bundle once per process. The live endpoint reads the current Supabase window and resolves saved event IDs. The original /recommendations endpoint keeps the frozen D4 replay contract. The original D4 ranking code handles duplicates, grouped events, saved-event features, omissions, and score ties. The scores represent relative relevance learned from AI-assigned ratings. The service returns HTTP 503 when the catalog read fails.
 
 ## Local setup
 
@@ -27,10 +27,10 @@ In a second terminal:
 ~~~sh
 cd frontend
 npm ci
-VITE_API_URL=http://127.0.0.1:8000 npm run dev
+npm run dev
 ~~~
 
-Local runs default to the embedded catalog. Set CATALOG_SOURCE=supabase to exercise the database adapter and supply the two server variables below. A request can omit all preferences. The API accepts eight known interests, up to 1,000 characters of text, a timezone-aware timestamp and a limit of 1–50.
+Vite proxies live searches to the published Vercel API. Local D4 replay requests default to the embedded catalog. Set CATALOG_SOURCE=supabase to exercise the database adapter and supply the two server variables below. A request can omit all preferences. The API accepts eight known interests, up to 1,000 characters of text, a timezone-aware timestamp and a limit of 1–50.
 
 ## Data access
 
@@ -45,11 +45,13 @@ python database/export_snapshot.py | psql "$DATABASE_URL" -v ON_ERROR_STOP=1
 
 The public client roles have no table or function access. Server-side reads use the service role. DATABASE_URL is needed only for manual import.
 
+For a fresh live catalog, apply database/live.sql and the output of database/export_exclusions.py together in a transaction, then deploy supabase/functions/live-calendar/index.ts as d5-live-calendar with JWT verification enabled. Never publish held-out event payloads. Successful feed generations replace availability atomically. Failed refreshes retain the last successful generation for up to 24 hours. Saved IDs can still resolve older records.
+
 ## Deploy
 
 1. In Modal workspace **n-a-testing**, create a custom secret named **charlotte-d5-catalog**. Set SUPABASE_URL to https://spmwoqrgyjilbivzodxw.supabase.co and SUPABASE_SECRET_KEY to a server secret key from this project. Keep the values in the Modal secret store.
 2. Verify the workspace with `MODAL_PROFILE=n-a-testing modal token info`, then run `MODAL_PROFILE=n-a-testing modal deploy modal_serve.py`. The deployment updates the existing D4-compatible API. The Modal image sets CATALOG_SOURCE=supabase and ALLOWED_ORIGINS to the production Vercel origin.
-3. Deploy the frontend directory as a Vite project on Vercel. Use `npm ci`, `npm run build`, output directory `dist`, and VITE_API_URL=/api. frontend/vercel.json pins the same-origin recommendation route to the deployed Modal URL. frontend/config.json supplies the direct URL for standalone builds. Only the frontend directory is published.
+3. Deploy the frontend directory as a Vite project on Vercel using npm ci, npm run build and output directory dist. The server function needs LIVE_FEED_ANON_KEY (the Charlotte project’s legacy anon JWT) to invoke the JWT-protected d5-live-calendar Edge Function. The Edge Function uses its platform-provided service key for database operations.
 4. On /health, verify artifact_loaded is true, the artifact ID matches, and catalog_source is supabase. Health checks the fitted artifact. A successful recommendation also exercises the database.
 
 ## Verification
