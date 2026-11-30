@@ -33,6 +33,8 @@ def main():
             assert result.status_code == 200, (path,result.status_code,result.text[:200])
             if path in ('/health','/pipeline-info'):
                 assert result.json()['artifact_id'] == serve.BUNDLE['metadata']['artifact_id']
+            if path == '/health' and deployed:
+                assert result.json().get('catalog_source') == 'supabase', 'D5 catalog adapter is not active'
             if path == '/pipeline-info':
                 assert result.json() == local.get(path).json(), 'Remote metadata differs'
             checks.append({'path':path,'status':result.status_code,'passed':True})
@@ -59,7 +61,7 @@ def main():
             'artifact_id':serve.BUNDLE['metadata']['artifact_id'],
             'artifact_sha256':hashlib.sha256((ROOT/'pipeline.joblib').read_bytes()).hexdigest(),
             'score_rtol':1e-10,'score_atol':1e-12,'checks':checks,'passed':True}
-    path = ROOT/'evidence'/('deployed-verification.json' if deployed else 'local-http-verification.json')
+    path = ROOT/'evidence'/('d5-deployed-verification.json' if deployed else 'd5-local-http-verification.json')
     path.write_text(json.dumps(report,indent=2)+'\n')
     print(f'{len(checks)} checks passed; {report["scope"]}; saved {path.name}')
 

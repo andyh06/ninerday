@@ -1,49 +1,106 @@
-import config from "../config.json"
+import config from "../config.json";
 
-export const topics = ["technology", "arts", "sports", "wellness", "career", "community", "academic", "culture"] as const
-export type Topic = typeof topics[number]
+export const topics = [
+  "technology",
+  "arts",
+  "sports",
+  "wellness",
+  "career",
+  "community",
+  "academic",
+  "culture",
+] as const;
+export type Topic = (typeof topics)[number];
 export type CampusEvent = {
-  event_id: string; title: string; start_at: string; location: string | null
-  url: string | null; topics: string[]; score: number
-}
-export type Filters = { interests: Topic[]; free_text: string; date: string; limit: number }
-export const initial: Filters = { interests: [], free_text: "", date: "2026-11-15", limit: 10 }
-const eastern = "America/New_York"
+  event_id: string;
+  title: string;
+  start_at: string;
+  location: string | null;
+  url: string | null;
+  topics: string[];
+  score: number;
+};
+export type Filters = {
+  interests: Topic[];
+  free_text: string;
+  date: string;
+  limit: number;
+};
+export const initial: Filters = {
+  interests: [],
+  free_text: "",
+  date: "2026-11-15",
+  limit: 10,
+};
+const eastern = "America/New_York";
 export const formatET = (value: string, options: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat("en-US", { ...options, timeZone: eastern }).format(new Date(value))
+  new Intl.DateTimeFormat("en-US", { ...options, timeZone: eastern }).format(
+    new Date(value),
+  );
 
 // At 05:00 UTC New York is either 00:00 or 01:00, including transition days.
 export function midnightET(date: string) {
-  const anchor = date + "T05:00:00.000Z"
-  const hour = Number(formatET(anchor, {hour: "2-digit", hourCycle: "h23"}))
-  return new Date(Date.parse(anchor) - hour * 3600000).toISOString()
+  const anchor = date + "T05:00:00.000Z";
+  const hour = Number(formatET(anchor, { hour: "2-digit", hourCycle: "h23" }));
+  return new Date(Date.parse(anchor) - hour * 3600000).toISOString();
 }
 export function windowLabel(date: string) {
-  const start = midnightET(date)
-  const end = new Date(Date.parse(start) + 14 * 86400000 - 1).toISOString()
-  return formatET(start, {month:"short", day:"numeric"}) + " – " + formatET(end, {month:"short", day:"numeric", year:"numeric"})
+  const start = midnightET(date);
+  const end = new Date(Date.parse(start) + 14 * 86400000 - 1).toISOString();
+  return (
+    formatET(start, { month: "short", day: "numeric" }) +
+    " – " +
+    formatET(end, { month: "short", day: "numeric", year: "numeric" })
+  );
 }
-export async function recommend(filters: Filters, ids: string[], signal: AbortSignal): Promise<CampusEvent[]> {
-  const base = (import.meta.env.VITE_API_URL || config.apiBase).replace(/\/$/, "")
+export async function recommend(
+  filters: Filters,
+  ids: string[],
+  signal: AbortSignal,
+): Promise<CampusEvent[]> {
+  const base = (import.meta.env.VITE_API_URL || config.apiBase).replace(
+    /\/$/,
+    "",
+  );
   const res = await fetch(base + "/recommendations", {
-    method: "POST", headers: {"Content-Type": "application/json"}, signal,
-    body: JSON.stringify({interests: filters.interests, free_text: filters.free_text,
-      as_of: midnightET(filters.date), limit: filters.limit, saved_ids: ids})
-  })
-  if (res.status === 422) throw new Error("Check your date, result count, and saved events.")
-  if (res.status === 503) throw new Error("The event service is temporarily unavailable.")
-  if (!res.ok) throw new Error("The event service could not complete this search.")
-  const body = await res.json()
-  if (!Array.isArray(body.results)) throw new Error("The event service returned an unreadable response.")
-  return body.results
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    signal,
+    body: JSON.stringify({
+      interests: filters.interests,
+      free_text: filters.free_text,
+      as_of: midnightET(filters.date),
+      limit: filters.limit,
+      saved_ids: ids,
+    }),
+  });
+  if (res.status === 422)
+    throw new Error("Check your date, result count, and saved events.");
+  if ([404, 502, 503, 504].includes(res.status))
+    throw new Error("The event service is temporarily unavailable.");
+  if (!res.ok)
+    throw new Error("The event service could not complete this search.");
+  const body = await res.json();
+  if (!Array.isArray(body.results))
+    throw new Error("The event service returned an unreadable response.");
+  return body.results;
 }
 
-export const storageKey = "charlotte-event-guide.saved.v1"
+export const storageKey = "charlotte-event-guide.saved.v1";
 export function readSaved(): CampusEvent[] {
   try {
-    const data = JSON.parse(localStorage.getItem(storageKey) || "[]")
-    if (!Array.isArray(data)) return []
-    return data.filter(e => typeof e?.event_id === "string" && typeof e.title === "string"
-      && Number.isFinite(Date.parse(e.start_at)) && Array.isArray(e.topics)).slice(0, 50)
-  } catch { return [] }
+    const data = JSON.parse(localStorage.getItem(storageKey) || "[]");
+    if (!Array.isArray(data)) return [];
+    return data
+      .filter(
+        (e) =>
+          typeof e?.event_id === "string" &&
+          typeof e.title === "string" &&
+          Number.isFinite(Date.parse(e.start_at)) &&
+          Array.isArray(e.topics),
+      )
+      .slice(0, 50);
+  } catch {
+    return [];
+  }
 }

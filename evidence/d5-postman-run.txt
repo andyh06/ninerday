@@ -1,0 +1,59 @@
+newman
+
+Charlotte Event Guide — deployed API
+
+→ Health
+  GET https://n-a-testing--charlotte-events-d4-api.us-east.modal.run/health [404 Not Found, 230B, 5s]
+  1. 200 OK
+  2⠄ JSONError in test-script
+
+→ Pipeline information
+  GET https://n-a-testing--charlotte-events-d4-api.us-east.modal.run/pipeline-info [404 Not Found, 230B, 5s]
+  3. 200 OK
+  4⠄ JSONError in test-script
+
+→ Valid recommendations 200
+  POST https://n-a-testing--charlotte-events-d4-api.us-east.modal.run/recommendations [404 Not Found, 230B, 5s]
+  5. 200 OK
+  6⠄ JSONError in test-script
+
+→ Invalid limit 422
+  POST https://n-a-testing--charlotte-events-d4-api.us-east.modal.run/recommendations [404 Not Found, 230B, 5s]
+  7. 422 validation error
+  8. Points to limit
+
+→ Invalid interest 422
+  POST https://n-a-testing--charlotte-events-d4-api.us-east.modal.run/recommendations [404 Not Found, 230B, 5s]
+  9. 422 validation error
+
+┌─────────────────────────┬────────────────┬───────────────┐
+│                         │       executed │        failed │
+├─────────────────────────┼────────────────┼───────────────┤
+│              iterations │              1 │             0 │
+├─────────────────────────┼────────────────┼───────────────┤
+│                requests │              5 │             0 │
+├─────────────────────────┼────────────────┼───────────────┤
+│            test-scripts │              5 │             3 │
+├─────────────────────────┼────────────────┼───────────────┤
+│      prerequest-scripts │              5 │             0 │
+├─────────────────────────┼────────────────┼───────────────┤
+│              assertions │              6 │             6 │
+├─────────────────────────┴────────────────┴───────────────┤
+│ total run duration: 25.3s                                │
+├──────────────────────────────────────────────────────────┤
+│ total data received: 300B (approx)                       │
+├──────────────────────────────────────────────────────────┤
+│ average response time: 5s [min: 5s, max: 5s, s.d.: 18ms] │
+└──────────────────────────────────────────────────────────┘
+
+  #  failure         detail                                                      
+                                                                                 
+
+                     ^                                                           
+                     at assertion:1 in test-script                               
+                     inside "Invalid limit 422"                                  
+                                                                                 
+ 9.  AssertionError  422 validation error                                        
+                     expected response to have status code 422 but got 404       
+                     at assertion:0 in test-script                               
+                     inside "Invalid interest 422"                               

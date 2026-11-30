@@ -1,78 +1,150 @@
 // Isolated UI tests. Only Playwright intercepts requests. Production has no test switch.
-import assert from "node:assert/strict"
-import { readFile } from "node:fs/promises"
-import { createServer } from "node:http"
-import { extname, resolve } from "node:path"
-import { fileURLToPath } from "node:url"
-import { chromium } from "playwright"
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import { extname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
 
-const fixture = JSON.parse(await readFile(new URL("../../evidence/parity-cases.json", import.meta.url)))[0].expected
-const dist = fileURLToPath(new URL("../dist/", import.meta.url))
-const mime = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript" }
+const fixture = JSON.parse(
+  await readFile(new URL("../../evidence/parity-cases.json", import.meta.url)),
+)[0].expected;
+const dist = fileURLToPath(new URL("../dist/", import.meta.url));
+const mime = {
+  ".html": "text/html",
+  ".css": "text/css",
+  ".js": "text/javascript",
+};
 const server = createServer(async (req, res) => {
-  const path = new URL(req.url, "http://localhost").pathname
-  if (path !== "/" && !/^\/assets\/[a-zA-Z0-9_.-]+$/.test(path)) { res.writeHead(404).end(); return }
-  const file = resolve(dist, path === "/" ? "index.html" : path.slice(1))
-  try { res.setHeader("Content-Type", mime[extname(file)]); res.end(await readFile(file)) }
-  catch { res.writeHead(404).end() }
-})
-await new Promise((ok, fail) => server.once("error", fail).listen(0, "127.0.0.1", ok))
-let browser
-try {
-  browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH || undefined,
-    args:process.env.CHROMIUM_PATH ? ["--disable-dev-shm-usage","--no-sandbox"] : []})
-  for (const width of [1280,390]) {
-    const context = await browser.newContext({viewport:{width,height:844}})
-    const page = await context.newPage()
-    let mode = "pending", last, receive
-    const firstRequest = new Promise(ok=>{receive=ok})
-    await page.route("**/recommendations", async route => {
-      last = route.request().postDataJSON()
-      if (mode === "pending") {receive(route);return}
-      if (mode === "timeout") return
-      if (mode === "offline") {await route.abort();return}
-      const status = mode === "invalid" ? 422 : mode === "unavailable" ? 503 : 200
-      await route.fulfill({status, json: mode === "empty" ? {...fixture,results:[]} : fixture})
-    })
-    await page.goto("http://127.0.0.1:"+server.address().port)
-    await page.getByText("Finding events…").waitFor()
-    const pending = await firstRequest
-    mode="ok"; await pending.fulfill({json:fixture})
-    const first=fixture.results[0]
-    const save=page.getByRole("button",{name:"Save "+first.title,exact:true})
-    await save.click()
-    await page.reload()
-    await page.getByRole("button",{name:"Unsave "+first.title,exact:true}).waitFor()
-    assert.deepEqual(last.saved_ids,[first.event_id])
-    await page.getByRole("button",{name:/^Saved/}).click()
-    await page.getByRole("button",{name:"Unsave "+first.title,exact:true}).click()
-    await page.getByText("Save an event to find it here.").waitFor()
-    await page.getByRole("button",{name:"Discover events"}).click()
-    await page.getByRole("button",{name:"Filters"}).click()
-    await page.getByLabel("Number of results").fill("0")
-    await page.getByRole("button",{name:"Show events"}).click()
-    assert.equal(await page.getByLabel("Number of results").evaluate(e=>e.validity.rangeUnderflow),true)
-    await page.getByLabel("Number of results").fill("3")
-    await page.getByLabel("Start date").fill("2099-01-01")
-    await page.getByLabel("What are you looking for?").fill("coding")
-    mode="empty"; await page.getByRole("button",{name:"Show events"}).click()
-    await page.getByText("No events match this window.").waitFor()
-    assert.equal(last.limit,3); assert.equal(last.free_text,"coding")
-    assert.equal(last.as_of,"2099-01-01T05:00:00.000Z")
-    assert.deepEqual(last.saved_ids,[])
-    for(const [failure,message] of [["invalid","Check your date"],["unavailable","temporarily unavailable"],["offline","Couldn’t connect"]]){
-      mode=failure; await page.getByRole("button",{name:"arts",exact:true}).click()
-      await page.getByText(message,{exact:false}).waitFor()
-      mode="ok"; await page.getByRole("button",{name:"Retry search"}).click(); await save.waitFor()
-    }
-    await page.clock.install()
-    mode="timeout"; await page.getByRole("button",{name:"technology",exact:true}).click()
-    await page.getByText("Finding events…").waitFor()
-    await page.clock.fastForward(46000)
-    await page.getByText("The search timed out.",{exact:false}).waitFor()
-    mode="ok"; await page.getByRole("button",{name:"Retry search"}).click(); await save.waitFor()
-    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
-    console.log("PASS isolated Chromium UI "+width+"px: loading, ranked results, save, reload, saved_ids, unsave, validation, custom search, empty, 422, 503, offline, timeout, retry, layout")
-    await context.close()
+  const path = new URL(req.url, "http://localhost").pathname;
+  if (path !== "/" && !/^\/assets\/[a-zA-Z0-9_.-]+$/.test(path)) {
+    res.writeHead(404).end();
+    return;
   }
-} finally {await browser?.close();server.close()}
+  const file = resolve(dist, path === "/" ? "index.html" : path.slice(1));
+  try {
+    res.setHeader("Content-Type", mime[extname(file)]);
+    res.end(await readFile(file));
+  } catch {
+    res.writeHead(404).end();
+  }
+});
+await new Promise((ok, fail) =>
+  server.once("error", fail).listen(0, "127.0.0.1", ok),
+);
+let browser;
+try {
+  browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH || undefined,
+    args: process.env.CHROMIUM_PATH
+      ? ["--disable-dev-shm-usage", "--no-sandbox"]
+      : [],
+  });
+  for (const width of [1280, 390]) {
+    const context = await browser.newContext({
+      viewport: { width, height: 844 },
+    });
+    const page = await context.newPage();
+    let mode = "pending",
+      last,
+      receive;
+    const firstRequest = new Promise((ok) => {
+      receive = ok;
+    });
+    await page.route("**/recommendations", async (route) => {
+      last = route.request().postDataJSON();
+      if (mode === "pending") {
+        receive(route);
+        return;
+      }
+      if (mode === "timeout") return;
+      if (mode === "offline") {
+        await route.abort();
+        return;
+      }
+      const status =
+        mode === "invalid" ? 422 : mode === "unavailable" ? 503 : 200;
+      await route.fulfill({
+        status,
+        json: mode === "empty" ? { ...fixture, results: [] } : fixture,
+      });
+    });
+    await page.goto("http://127.0.0.1:" + server.address().port);
+    await page.getByText("Finding events…").waitFor();
+    const pending = await firstRequest;
+    mode = "ok";
+    await pending.fulfill({ json: fixture });
+    const first = fixture.results[0];
+    const save = page.getByRole("button", {
+      name: "Save " + first.title,
+      exact: true,
+    });
+    await save.click();
+    await page.reload();
+    await page
+      .getByRole("button", { name: "Unsave " + first.title, exact: true })
+      .waitFor();
+    assert.deepEqual(last.saved_ids, [first.event_id]);
+    await page.getByRole("button", { name: /^Saved/ }).click();
+    await page
+      .getByRole("button", { name: "Unsave " + first.title, exact: true })
+      .click();
+    await page.getByText("Save an event to find it here.").waitFor();
+    await page.getByRole("button", { name: "Discover events" }).click();
+    await page.getByRole("button", { name: "Filters" }).click();
+    await page.getByLabel("Number of results").fill("0");
+    await page.getByRole("button", { name: "Show events" }).click();
+    assert.equal(
+      await page
+        .getByLabel("Number of results")
+        .evaluate((e) => e.validity.rangeUnderflow),
+      true,
+    );
+    await page.getByLabel("Number of results").fill("3");
+    await page.getByLabel("Start date").fill("2099-01-01");
+    await page.getByLabel("What are you looking for?").fill("coding");
+    mode = "empty";
+    await page.getByRole("button", { name: "Show events" }).click();
+    await page.getByText("No events match this window.").waitFor();
+    assert.equal(last.limit, 3);
+    assert.equal(last.free_text, "coding");
+    assert.equal(last.as_of, "2099-01-01T05:00:00.000Z");
+    assert.deepEqual(last.saved_ids, []);
+    for (const [failure, message] of [
+      ["invalid", "Check your date"],
+      ["unavailable", "temporarily unavailable"],
+      ["offline", "Couldn’t connect"],
+    ]) {
+      mode = failure;
+      await page.getByRole("button", { name: "arts", exact: true }).click();
+      await page.getByText(message, { exact: false }).waitFor();
+      mode = "ok";
+      await page.getByRole("button", { name: "Retry search" }).click();
+      await save.waitFor();
+    }
+    await page.clock.install();
+    mode = "timeout";
+    await page.getByRole("button", { name: "technology", exact: true }).click();
+    await page.getByText("Finding events…").waitFor();
+    await page.clock.fastForward(46000);
+    await page.getByText("The search timed out.", { exact: false }).waitFor();
+    mode = "ok";
+    await page.getByRole("button", { name: "Retry search" }).click();
+    await save.waitFor();
+    assert.equal(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+      true,
+    );
+    console.log(
+      "PASS isolated Chromium UI " +
+        width +
+        "px: loading, ranked results, save, reload, saved_ids, unsave, validation, custom search, empty, 422, 503, offline, timeout, retry, layout",
+    );
+    await context.close();
+  }
+} finally {
+  await browser?.close();
+  server.close();
+}
