@@ -14,7 +14,35 @@ const terms = {
   academic: /\b(study|tutoring|academic|learning|dissertation)\b/i,
   culture: /\b(culture|cultural|international)\b/i,
 };
-const xml = new XMLParser({ removeNSPrefix:true, parseTagValue:false, isArray:name=>name==="item" });
+const mediaTags = new Set(["enclosure", "thumbnail", "content"]);
+const xml = new XMLParser({
+  removeNSPrefix: true,
+  parseTagValue: false,
+  ignoreAttributes: false,
+  isArray: name => name === "item",
+  updateTag(name, _path, attrs) {
+    // Preserve the scalar shape of RSS fields such as GUIDs with isPermaLink.
+    if (!mediaTags.has(name)) for (const key of Object.keys(attrs)) delete attrs[key];
+    return name;
+  }
+});
+
+type Media = { "@_url"?: string; "@_type"?: string; "@_medium"?: string };
+type FeedItem = Record<string, string> & Partial<Record<"enclosure" | "thumbnail" | "content", Media | Media[]>>;
+
+function eventImage(item: FeedItem): string | null {
+  for (const entry of [item.enclosure, item.content, item.thumbnail].flat()) {
+    if (!entry?.["@_url"]) continue;
+    if (entry["@_type"] && !entry["@_type"].startsWith("image/")) continue;
+    if (entry["@_medium"] && entry["@_medium"] !== "image") continue;
+    try {
+      const url = new URL(entry["@_url"]);
+      if (url.protocol === "https:" && !url.username && !url.password &&
+          !url.pathname.includes("/assets/main/thumbs/event-")) return url.href;
+    } catch { /* Some feeds omit the attachment URL. */ }
+  }
+  return null;
+}
 const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 async function rpc(name:string, body:object) {
   const r = await fetch(Deno.env.get("SUPABASE_URL")+"/rest/v1/rpc/"+name, {
@@ -31,7 +59,7 @@ async function hash(value:string) {
   const bytes=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)));
   return Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
 }
-async function normalize(item:Record<string,string>, source:keyof typeof feeds) {
+async function normalize(item:FeedItem, source:keyof typeof feeds) {
   const engage=source==="ninerengage";
   const rawDate=String((engage?item.start:item.date) || "");
   if(!/(GMT|Z|[+-]\d\d:?\d\d)$/i.test(rawDate)) return null;
@@ -46,7 +74,7 @@ async function normalize(item:Record<string,string>, source:keyof typeof feeds) 
   const text=title+" "+description+" "+clean(item.category);
   const start_at=new Date(ms).toISOString().replace(".000Z","+00:00");
   const canonical=html.match(/https:\/\/ninerengage\.charlotte\.edu\/event\/\d+/)?.[0]||link;
-  return {id:await hash(source+":"+item.guid),source_id:source,title,description,url:link,start_at,
+  return {id:await hash(source+":"+item.guid),source_id:source,title,description,url:link,image_url:eventImage(item),start_at,
     location:clean(item.location)||null,status:"active", duplicate_key:await hash(canonical+"|"+start_at),
     tags:{topics:Object.entries(terms).filter(([,regex])=>regex.test(text)).map(([t])=>t),
       free_food:/\bfree food\b/i.test(text)?"yes":"unknown",free_admission:/\bfree admission\b/i.test(text)?"yes":"unknown"}};
@@ -58,7 +86,7 @@ async function refresh(row:{source:keyof typeof feeds,attempted_at:string}) {
   const channel=xml.parse(await response.text()).rss?.channel;
   if(!channel || !channel.title) throw new Error("Invalid "+row.source+" RSS");
   const items=channel.item || [];
-  const events=(await Promise.all(items.map((item:Record<string,string>)=>normalize(item,row.source)))).filter(Boolean);
+  const events=(await Promise.all(items.map((item:FeedItem)=>normalize(item,row.source)))).filter(Boolean);
   if(items.length && !events.length && !items.every((x:Record<string,string>)=>/cancell?ed/i.test(String(x.status)+" "+x.title))) throw new Error("No usable entries for "+row.source);
   await rpc("d5_publish_feed",{feed:row.source,stamp:row.attempted_at,items:events});
 }
@@ -89,7 +117,7 @@ Deno.serve(async req=>{
       if(saved_ids.includes(e.id) || (interests.length && !e.tags.topics.some(t=>interests.includes(t)))) continue;
       const text=(e.title+" "+e.description+" "+(e.location||"")+" "+e.tags.topics.join(" ")).toLowerCase();
       if(!words.every(word=>text.includes(word))) continue;
-      results.push({event_id:e.id,title:e.title,start_at:e.start_at,location:e.location,url:e.url,source:e.source_id,topics:e.tags.topics});
+      results.push({event_id:e.id,title:e.title,start_at:e.start_at,location:e.location,url:e.url,image_url:e.image_url??null,source:e.source_id,topics:e.tags.topics});
       if(results.length===limit) break;
     }
     return json({mode:"calendar",sources:snapshot.sources,as_of:new Date(start).toISOString(),results});

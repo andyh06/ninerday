@@ -142,6 +142,9 @@ def live_recommendations(request: LiveRecommendationRequest):
     excluded = set(bundle['excluded_ids'])
     catalog = [e for e in snapshot['events'] if e['id'] not in excluded]
     result = recommend_bundle({**bundle, 'catalog':catalog}, profile, request.limit)
+    images = {e["id"]: e.get("image_url") for e in catalog}
+    for event in result["results"]:
+        event["image_url"] = images.get(event["event_id"])
     result.update(mode="model", sources=snapshot["sources"],
                   warnings=["Scores rank relevance. Confirm event details with the organizer."])
     return result

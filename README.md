@@ -1,8 +1,8 @@
-# Charlotte Event Guide
+# NinerDay
 
-DTSC 3602, Group 13. Browse upcoming campus events starting today in Eastern Time. Current listings are imported from Niner Engage and UNC Charlotte Campus Events on demand, at most once per source every ten minutes. The About screen shows the last successful refresh for each available source.
+An unofficial UNC Charlotte student companion from DTSC 3602, Group 13. Browse upcoming campus events starting today in Eastern Time. Current listings are imported from Niner Engage and UNC Charlotte Campus Events on demand, at most once per source every ten minutes. The About screen shows the last successful refresh for each available source.
 
-[Event guide](https://charlotte-event-guide.vercel.app), [Modal API](https://n-a-testing--charlotte-events-d4-api.us-east.modal.run), [API docs](https://n-a-testing--charlotte-events-d4-api.us-east.modal.run/docs)
+[NinerDay](https://charlotte-event-guide.vercel.app), [Modal API](https://n-a-testing--charlotte-events-d4-api.us-east.modal.run), [API docs](https://n-a-testing--charlotte-events-d4-api.us-east.modal.run/docs)
 
 ## Architecture
 

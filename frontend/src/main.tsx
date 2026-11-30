@@ -10,7 +10,13 @@ import {
   Info,
   MapPin,
   SlidersHorizontal,
-  Ticket,
+  Sunrise,
+  Map as CampusMap,
+  Bus,
+  Car,
+  Utensils,
+  BookOpen,
+  Dumbbell,
   X,
 } from "lucide-react";
 import { Button } from "./components/ui/button";
@@ -28,7 +34,15 @@ import {
 } from "./api";
 import "./style.css";
 
-type Tab = "Discover" | "Saved" | "About";
+type Tab = "Discover" | "Campus" | "Saved" | "About";
+const resources = [
+  ["Campus map", "Buildings and walking directions", "https://maps.charlotte.edu/", CampusMap],
+  ["Niner Transit", "Bus routes and tracking", "https://pats.charlotte.edu/transportation/on-campus-transportation/niner-transit-bus-service/", Bus],
+  ["Parking", "Deck availability", "https://parkingavailability.charlotte.edu/", Car],
+  ["Dining", "Dining hall and café hours", "https://dineoncampus.com/unccharlotte/hours-of-operation", Utensils],
+  ["Atkins Library", "Library hours", "https://library.charlotte.edu/visit-study/hours", BookOpen],
+  ["University Recreation", "Gym and pool hours", "https://urec.charlotte.edu/hours", Dumbbell],
+] as const;
 type Search =
   | { state: "loading" }
   | { state: "error"; message: string }
@@ -44,15 +58,23 @@ function EventRow({
   toggle: () => void;
 }) {
   const url = event.url && /^https?:\/\//i.test(event.url) ? event.url : null;
+  const [failedImage, setFailedImage] = useState<string | null>(null);
+  const image = event.image_url?.startsWith("https://") && event.image_url !== failedImage
+    ? event.image_url : null;
   return (
-    <li className="event">
+    <li className={image ? "event with-image" : "event"}>
+      {image ? (
+        <img className="event-photo" src={image} alt="" width={128} height={96}
+          loading="lazy" decoding="async" referrerPolicy="no-referrer"
+          onError={() => setFailedImage(image)} />
+      ) : (
       <time className="calendar" dateTime={event.start_at}>
         <small>{formatET(event.start_at, { month: "short" })}</small>
         <b>{formatET(event.start_at, { day: "numeric" })}</b>
-      </time>
+      </time>)}
       <div className="event-body">
         <div className="event-time">
-          {formatET(event.start_at, { weekday: "short" })} ·{" "}
+          {formatET(event.start_at, image ? { weekday:"short", month:"short", day:"numeric" } : { weekday: "short" })} ·{" "}
           {formatET(event.start_at, {
             hour: "numeric",
             minute: "2-digit",
@@ -236,6 +258,7 @@ function App() {
   const nav = (
     [
       ["Discover", Compass],
+      ["Campus", CampusMap],
       ["Saved", Bookmark],
       ["About", Info],
     ] as const
@@ -261,9 +284,9 @@ function App() {
         <div className="mast">
           <div className="brand">
             <span className="mark">
-              <Ticket size={23} />
+              <Sunrise size={23} />
             </span>
-            Charlotte <strong>Event Guide</strong>
+            <div className="wordmark">NinerDay<small>Unofficial student companion</small></div>
           </div>
           <nav aria-label="Main">{nav}</nav>
         </div>
@@ -315,7 +338,7 @@ function App() {
             </section>
           </>
         )}
-        {tab !== "About" && (
+        {(tab === "Discover" || tab === "Saved") && (
           <section
             className="results"
             aria-label={tab === "Saved" ? "Saved events" : "Ranked events"}
@@ -372,11 +395,25 @@ function App() {
             )}
           </section>
         )}
+        {tab === "Campus" && (
+          <section className="campus-tools" aria-labelledby="campus-heading">
+            <h1 id="campus-heading">Around campus</h1>
+            <div className="resource-list">
+              {resources.map(([name, detail, href, Icon]) => (
+                <a key={href} href={href} target="_blank" rel="noreferrer">
+                  <Icon size={23} aria-hidden="true" />
+                  <span><strong>{name}</strong><small>{detail}</small></span>
+                  <ArrowUpRight size={16} aria-hidden="true" />
+                </a>
+              ))}
+            </div>
+          </section>
+        )}
         {tab === "About" && (
           <article className="about">
-            <span className="eyebrow">About the guide</span>
-            <h1>Charlotte Event Guide</h1>
-            <p>A DTSC 3602 academic prototype by Group 13 at UNC Charlotte.</p>
+            <span className="eyebrow">About</span>
+            <h1>NinerDay</h1>
+            <p>An unofficial student companion for UNC Charlotte, built by Group 13 for DTSC 3602.</p>
             <h2>Campus calendars</h2>
             <p>Listings come from Niner Engage and the UNC Charlotte Campus Events calendar. The guide checks for updates every ten minutes while in use. Open an event title for the organizer’s latest details.</p>
             {search.state === "ready" && Object.entries(search.sources).map(([source, stamp]) =>

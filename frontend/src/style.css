@@ -297,6 +297,18 @@ nav button:hover {
   border-bottom: 1px solid var(--rule);
   padding: 23px 0;
 }
+.event.with-image {
+  grid-template-columns: 128px minmax(0, 1fr) 44px;
+}
+.event-photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 10px;
+  background: #e9eddf;
+}
 .calendar {
   background: #e9eddf;
   border: 1px solid #dce3d6;
@@ -565,6 +577,12 @@ dialog .primary {
     grid-template-columns: 43px minmax(0, 1fr) 36px;
     padding: 19px 0;
   }
+  .event.with-image {
+    grid-template-columns: clamp(66px, 21vw, 100px) minmax(0, 1fr) 36px;
+  }
+  .event-photo {
+    aspect-ratio: 1;
+  }
   .calendar {
     border-radius: 9px;
   }
@@ -593,7 +611,7 @@ dialog .primary {
     display: flex;
     flex-direction: column;
     gap: 3px;
-    min-width: 80px;
+    min-width: min(72px, 22vw);
     border-radius: 12px;
     font-size: 11px;
     padding: 6px 12px;
@@ -623,3 +641,12 @@ dialog .primary {
     animation: none;
   }
 }
+
+.wordmark { display: grid; gap: 2px; line-height: 1.08; }
+.wordmark small { color: var(--muted); font-size: 10px; font-weight: 500; letter-spacing: .02em; }
+.campus-tools h1 { font-size: clamp(40px, 6vw, 64px); margin: 10px 0 24px; }
+.resource-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px),1fr)); gap: 0 28px; }
+.resource-list a { display:flex; align-items:center; gap:14px; color:var(--ink); text-decoration:none; border-bottom:1px solid var(--rule); padding:20px 2px; }
+.resource-list a:hover strong { text-decoration:underline; }
+.resource-list span { display:grid; gap:3px; flex:1; }
+.resource-list small { color:var(--muted); font-size:13px; }

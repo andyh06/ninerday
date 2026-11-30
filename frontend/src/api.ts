@@ -19,6 +19,7 @@ export type CampusEvent = {
   start_at: string;
   location: string | null;
   url: string | null;
+  image_url?: string | null;
   topics: string[];
   score?: number;
 };
