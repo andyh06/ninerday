@@ -15,6 +15,14 @@ async function hours(id, date) {
   if(!row?.label) throw Error("No published hours");
   return {label:plain(row.label), date};
 }
+async function libraryOccupancy(){
+  const reading=await source("https://atkinsapi.charlotte.edu/occupancy/get/");
+  if(typeof reading?.isOpen!=="boolean")throw Error("Invalid library status");
+  if(!reading.isOpen)return {isOpen:false,count:null};
+  const count=reading.atkins_current_occupancy;
+  if(!Number.isSafeInteger(count)||count<0)throw Error("Invalid library count");
+  return {isOpen:true,count};
+}
 async function parking() {
   const data=await source("https://parkingavailability.charlotte.edu/decks");
   if(!Array.isArray(data)||!data.length) throw Error("Missing decks");
@@ -71,10 +79,11 @@ export default async function handler(req,res){
   const now=new Date();
   const date=campusDate(now);
   const scope=req.query?.scope;
-  if(scope&&!["transit","facilities","parking"].includes(scope))return res.status(400).json({error:"Unknown feed"});
+  if(scope&&!["transit","facilities","parking","library-occupancy"].includes(scope))return res.status(400).json({error:"Unknown feed"});
   const tasks={};
   if(!scope||scope==="transit"){tasks.buses=buses();tasks.arrivals=arrivals(stop,now)}
   if(!scope||scope==="parking")tasks.parking=parking();
+  if(!scope||scope==="library-occupancy")tasks.libraryOccupancy=libraryOccupancy();
   if(!scope||scope==="facilities")Object.assign(tasks,{library:hours("1",date),cafe:Promise.reject(Error("Dining café hours source unavailable")),recreation:recHours(),closures:closures(now),diningNews:news("dining.charlotte.edu"),transitNews:news("pats.charlotte.edu")});
   const feeds=Object.fromEntries(await Promise.all(Object.entries(tasks).map(async ([key,promise])=>{
     try{return [key,{ok:true,data:await promise}]}catch{return [key,{ok:false}]}

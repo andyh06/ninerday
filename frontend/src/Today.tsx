@@ -91,7 +91,14 @@ export function Today({campus,courses,saved,commute,occupancy,findEvents,discove
       const planned=savedDays.has(d)||core.classesOnDate(courses,d).some(c=>i>0||c.end>currentTime);
       return <button key={d} data-planned={planned} aria-pressed={i===offset} aria-label={dayLabel(d,{weekday:"long",month:"long",day:"numeric"})+(planned?", plans scheduled":"")} onClick={()=>setOffset(i)}><small>{dayLabel(d,{weekday:"short"})}</small><b>{Number(d.slice(-2))}</b></button>;
     })}</div>
-    <button className="nd-discover" onClick={discoverEvents}><span><Sparkles size={20}/></span><b>Find an event <small>with AI</small></b><ArrowRight size={19}/></button>
+    <button className="nd-discover" onClick={discoverEvents} aria-labelledby="nd-discover-title" aria-describedby="nd-discover-text">
+      <span className="nd-discover-icon" aria-hidden="true"><Sparkles size={24}/></span>
+      <span className="nd-discover-copy">
+        <b id="nd-discover-title">Find an event with AI</b>
+        <span id="nd-discover-text">Pick your interests or search for something specific. NinerDay ranks upcoming campus events by relevance and uses saved events to refine your matches.</span>
+        <span className="nd-discover-action" aria-hidden="true">Explore recommendations <ArrowRight size={16}/></span>
+      </span>
+    </button>
     <CampusSnapshot occupancy={occupancy} campus={campus} openDining={openDining}/>
     <div className="nd-columns"><div className="nd-plan">
       <section className="nd-next"><div aria-hidden="true" className="nd-date-stamp"><small>{dayLabel(date,{month:"short"})}</small><b>{Number(date.slice(-2))}</b></div><div className="nd-kicker"><CalendarDays size={16}/>{next?(next.kind==="In class"?"In progress":"Up next"):"My agenda"}</div>

@@ -87,10 +87,13 @@ try {
       });
     });
     await page.route("**/api/live/campus?*",route=>route.fulfill({json:{checked:"2026-11-30T17:05:00Z",stops:{"7514":"Student Union West","7530":"Student Union East"},feeds:{
+      libraryOccupancy:{ok:true,data:{isOpen:true,count:321}},
       parking:{ok:true,data:[{name:"Union Deck",percent:42}]},buses:{ok:true,data:[]},arrivals:{ok:true,data:{stop:"Student Union West",rows:[{route:"Gold",bus:"123",eta:"3 min"}]}},
       cafe:{ok:true,data:{label:"8 AM – 4 PM"}},library:{ok:true,data:{label:"7 AM – midnight"}},recreation:{ok:false},diningNews:{ok:true,data:[]},transitNews:{ok:true,data:[]}}}}));
     await page.goto(process.env.UI_BASE_URL || "http://127.0.0.1:" + server.address().port);
     await page.getByRole("heading",{name:"Today",exact:true}).waitFor();
+    await page.getByText("321 people inside",{exact:true}).waitFor();
+    await page.getByRole("button",{name:"Find an event with AI"}).waitFor();
     await page.getByRole("heading",{name:"Your day is open"}).waitFor();
     assert.equal(last,undefined);
     await page.getByRole("button",{name:"Add a class",exact:true}).click();
@@ -158,6 +161,9 @@ try {
     await pending.fulfill({ json: fixture });
     await page.getByRole("button",{name:"Clear dates"}).click();
     await page.getByRole("button",{name:"For you",exact:true}).click();
+    await page.getByText("How event ranking works",{exact:true}).click();
+    await page.getByText(/For you uses a trained model/).waitFor();
+    await page.getByText("How event ranking works",{exact:true}).click();
     const first = fixture.results[0];
     await page.getByRole("article",{name:new RegExp(first.title.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"))}).waitFor();
     await page.getByText("Free food",{exact:true}).waitFor();

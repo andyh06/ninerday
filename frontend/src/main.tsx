@@ -380,6 +380,7 @@ function App() {
                 </Button>
               </div>
 
+              {view==="discover"&&<details className="match-explanation"><summary>How event ranking works</summary><p>For you uses a trained model to score events in the first two weeks of your search. It looks at your interests, search words, saved events, and listing details such as timing. Higher scores appear first. Later events appear by date.</p><p>The training labels came from AI assessments of relevance. Scores estimate how well a listing matches your preferences. The Free food badge checks the organizer’s wording. Choose By date to browse chronologically.</p></details>}
               {filters.through&&<p className="event-window">{filters.date===filters.through?"Showing "+formatET(filters.through+"T12:00:00Z",{weekday:"long",month:"short",day:"numeric"}):"Showing your selected dates"} <button onClick={()=>{resetDeck();setFilters({...filters,date:"",through:""})}}>Clear dates</button></p>}
               <div className="chips topic-scroll">
                 {topics.map((t) => {
@@ -490,7 +491,7 @@ function App() {
             {search.state === "ready" && Object.entries(search.sources).map(([source, stamp]) =>
               <p key={source}>{source === "campusevents" ? "Campus Events" : "Niner Engage"} checked {formatET(stamp, {month:"short", day:"numeric", hour:"numeric", minute:"2-digit", timeZoneName:"short"})}.</p>)}
             <h2>Finding events</h2>
-            <p>Swipe uses our fitted logistic regression model to rank the first two weeks of your search against your interests, search words and the events you’ve saved. Later events follow in date order. List shows upcoming events by date. You can narrow either view with optional dates.</p>
+            <p>In Events, open How event ranking works under For you for details about recommendations.</p>
             <p>
               Saved events stay in this browser. Their IDs are included in your
               next search.

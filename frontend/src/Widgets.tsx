@@ -1,7 +1,7 @@
 import {Availability} from "./Availability";
 import {Menu} from "./Menu";
 import {useEffect,useState} from "react";
-import {ArrowRight,ArrowUpRight,BookOpen,Coffee,MapPin,RefreshCw,Utensils} from "lucide-react";
+import {ArrowRight,ArrowUpRight,BookOpen,MapPin,RefreshCw,Utensils} from "lucide-react";
 import {type CampusState,type Story,places,atkinsCalendar} from "./companion";
 import {formatET} from "./api";
 
@@ -58,6 +58,8 @@ function HallOccupancy({data,hall}:{data:Occupancy;hall:typeof halls[number]}){
 
 export function CampusSnapshot({campus,openDining,occupancy}:{campus:CampusState;openDining:()=>void;occupancy:Occupancy}){
  const library=campus.value?.feeds.library;
+ const reading=campus.value?.feeds.libraryOccupancy;
+ const crowd=reading?.ok?(reading.data.isOpen?reading.data.count?.toLocaleString("en-US")+" people inside":"Closed"):campus.libraryOccupancyLoading?"Checking live occupancy…":"Live occupancy unavailable";
  return <section className="nd-snapshot" aria-labelledby="snapshot-title">
    <div className="nd-section"><h2 id="snapshot-title">Around campus</h2><button onClick={openDining}>All dining <ArrowRight size={16}/></button></div>
    <div className="nd-snapshot-grid">
@@ -66,7 +68,7 @@ export function CampusSnapshot({campus,openDining,occupancy}:{campus:CampusState
       <a href={diningHours} target="_blank" rel="noreferrer" aria-label={hall.name+" dining hours"}>Dining hours <ArrowUpRight size={13}/></a>
     </article>)}
     <article><BookOpen size={18}/><h3>Atkins Library</h3><strong>{library?.ok?library.data.label:pending(campus)}</strong>
-      <small>Live occupancy unavailable</small>
+      <small>{crowd}</small>
       <a href="https://atkinsreservations.charlotte.edu/" target="_blank" rel="noreferrer">Study rooms <ArrowUpRight size={13}/></a>
       <a href={atkinsCalendar} target="_blank" rel="noreferrer">Building calendar <ArrowUpRight size={13}/></a>
     </article>
@@ -80,7 +82,7 @@ export function Facilities({campus}:{campus:CampusState}){
 export function Dining({campus,openPlace,occupancy}:{campus:CampusState;openPlace:(id:string)=>void;occupancy:Occupancy}){
  const f=campus.value?.feeds;
  const [menu,setMenu]=useState("");
- return <><div className="page-top"><h1 className="page-title">Dining</h1></div>
+ return <><div className="page-top"><h1 className="page-title">Dining</h1><a href={diningHours} target="_blank" rel="noreferrer">All dining and café hours ↗</a></div>
  <div className="food-pair nd-dining">{halls.map(hall=><div key={hall.id}>
     <h2>{hall.name}</h2><p>{hall.location}</p>
     <div className="nd-dining-links">
@@ -91,8 +93,6 @@ export function Dining({campus,openPlace,occupancy}:{campus:CampusState;openPlac
     </div>
     {menu===hall.id&&<Menu key={menu} hall={menu}/>}
  </div>)}</div>
- <div className="selection"><Coffee size={21}/><div><strong>Library Café</strong><small>Atkins Library</small></div>
- <a href={diningHours} target="_blank" rel="noreferrer">Dining hours ↗</a></div>
  {f?.closures?.ok&&<details><summary>Dining hall closures this academic year</summary><ul className="readings">{f.closures.data.map(r=><li key={r.dates}><span>{r.reason}</span><strong>{r.dates}</strong></li>)}</ul></details>}
  <details><summary>More dining locations</summary><div className="place-list">{places.filter(p=>p.category==="Dining"&&p.id!=="sovi"&&p.id!=="207").map(p=><button key={p.id} onClick={()=>openPlace(p.id)}>{p.name} <MapPin size={15}/></button>)}</div></details></>;
 }
