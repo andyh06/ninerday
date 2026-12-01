@@ -108,7 +108,7 @@ function EventRow({
         <h3>
           <button className="event-detail" onClick={show}>{event.title}</button>
         </h3>
-          {url&&<a className="source-link" href={url} target="_blank" rel="noreferrer" aria-label={"Official event page for "+event.title}><ArrowUpRight size={15}/> Official listing</a>}
+          {url&&<a className="source-link" href={url} target="_blank" rel="noreferrer" aria-label={"Official event page for "+event.title}><ArrowUpRight size={15}/> {event.source==="ninerengage"?"Niner Engage":event.source==="campusevents"?"Campus Events":"Official listing"}</a>}
         <div className="place">
           <MapPin size={14} />
           {event.location || "Location not listed"}
@@ -247,6 +247,7 @@ function App() {
     resetDeck();
     setFilters({...initial,date,through:date});
     setKeyword("");
+    setEventQuery("");
     setSource("All sources");
     selectView("browse");
     openTab("Events");
@@ -263,6 +264,7 @@ function App() {
   const favorites=useFavoritePlaces();
   const [rankedList,setRankedList]=useState(false);
   const [keyword,setKeyword]=useState("");
+  const [eventQuery,setEventQuery]=useState("");
   const [view,setView]=useState<"discover"|"browse">(()=>{try{return localStorage.getItem("ninerday.discovery.view")==="browse"?"browse":"discover"}catch{return "discover"}});
   const [reviewed,setReviewed]=useState<{event:CampusEvent;saved:boolean}[]>([]);
   const [previousPages,setPreviousPages]=useState<CampusEvent[]>([]);
@@ -284,10 +286,10 @@ function App() {
     const timer = window.setTimeout(() => controller.abort(), 45000);
     setSearch({ state: "loading" });
     recommend(
-      filters,
+      eventQuery?{...filters,free_text:eventQuery}:filters,
       savedRef.current.map((e) => e.event_id),
       controller.signal,
-      source==="All sources"?undefined:source==="Niner Engage"?"ninerengage":"campusevents",view,batch,
+      source==="All sources"?undefined:source==="Niner Engage"?"ninerengage":"campusevents",eventQuery?"search":view,batch,
     )
       .then((result) => {
         if (current) setSearch({ state: "ready", ...result });
@@ -309,7 +311,7 @@ function App() {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [discovering, filters, attempt, source, view, batch]);
+  }, [discovering, filters, attempt, source, view, batch, eventQuery]);
   function toggle(event: CampusEvent) {
     const exists = saved.some((e) => e.event_id === event.event_id);
     if (!exists && saved.length >= 50) {
@@ -330,7 +332,7 @@ function App() {
   }
   const rows =
     tab === "Saved" ? saved : search.state === "ready" ? search.events.filter(e=>source==="All sources"||(source==="Niner Engage"?e.url?.includes("ninerengage.charlotte.edu"):e.url?.includes("campusevents.charlotte.edu"))) : [];
-  const listMode=view==="browse"||rankedList;
+  const listMode=!!eventQuery||view==="browse"||rankedList;
   const listRows=tab==="Events"&&listMode?[...new Map([...previousPages,...rows].map(e=>[e.event_id,e])).values()]:rows;
   const dismissed=new Set(reviewed.map(r=>r.event.event_id));
   const card=rows.find(e=>!dismissed.has(e.event_id)&&!saved.some(s=>s.event_id===e.event_id));
@@ -380,24 +382,38 @@ function App() {
         </div>
       </header>
       <main data-page={tab.toLowerCase()}>
-        {tab==="Today"&&<Today favorites={favorites} occupancy={occupancy} discoverEvents={()=>{resetDeck();setFilters(initial);setSource("All sources");setKeyword("");setRankedList(false);selectView("discover");openTab("Events")}} findEvents={findEvents} openPlace={openPlace} campus={campus} courses={courses} saved={saved} commute={commute} schedule={showSchedule} openMap={openCommute} openEvent={setDetail}/>}
+        {tab==="Today"&&<Today favorites={favorites} occupancy={occupancy} discoverEvents={()=>{resetDeck();setFilters(initial);setSource("All sources");setKeyword("");setEventQuery("");setRankedList(false);selectView("discover");openTab("Events")}} findEvents={findEvents} openPlace={openPlace} campus={campus} courses={courses} saved={saved} commute={commute} schedule={showSchedule} openMap={openCommute} openEvent={setDetail}/>}
         {tab==="Schedule"&&<Schedule initialDay={scheduleDay} adding={addingClass} courses={courses} update={updateCourses} onMap={openPlace}/>}
         {tab==="Dining"&&<Dining favorites={favorites} occupancy={occupancy} campus={campus} openPlace={openPlace}/>}
         {tab==="Map"&&<CampusMapView favorites={favorites} campus={campus} initialMode={mapMode} initialCategory={category} selected={place} choose={choose} stop={stop} setStop={setStop} close={()=>setTab(mapReturn.current)}/>}
-        {tab==="Events"&&<h1 className="page-title">Events</h1>}
         {tab === "Events" && (
-          <>
-            <section className="interests events-controls" aria-label="Event discovery">
-              <div className="events-mode" role="group" aria-label="Event view">
-                <button aria-pressed={view==="discover"&&!rankedList} onClick={()=>{if(view!=="discover")resetDeck();setRankedList(false);selectView("discover")}}><Sparkles size={17}/> For You</button>
-                <button aria-pressed={view==="discover"&&rankedList} onClick={()=>{if(view!=="discover")resetDeck();setRankedList(true);selectView("discover")}}><List size={17}/> Ranked List</button>
-                <button aria-pressed={view==="browse"} onClick={()=>{if(view!=="browse")resetDeck();setRankedList(false);selectView("browse")}}><CalendarDays size={17}/> By Date</button>
+            <section className="events-controls" aria-label="Event discovery">
+              <div className="events-mast">
+                <h1 className="page-title">Events</h1>
+                <form className="events-search" role="search" onSubmit={e=>{
+                  e.preventDefault();
+                  resetDeck();
+                  setEventQuery(keyword.trim());
+                }}>
+                  <div className="events-search-field">
+                    <SearchIcon size={18} aria-hidden="true"/>
+                    <input type="text" enterKeyHint="search" maxLength={1000} aria-label="Search events"
+                      placeholder="Event, topic, or location" value={keyword} onChange={e=>{
+                        setKeyword(e.target.value);
+                        if(!e.target.value.trim()&&eventQuery){resetDeck();setEventQuery("")}
+                      }}/>
+                    {keyword&&<button type="button" aria-label="Clear search" onClick={()=>{resetDeck();setKeyword("");setEventQuery("")}}><X size={18}/></button>}
+                  </div>
+                  <Button type="submit">Search</Button>
+                </form>
               </div>
-
-              <form className="events-search" onSubmit={e=>{e.preventDefault();resetDeck();setFilters({...filters,free_text:keyword.trim()})}}>
-                <input type="search" maxLength={1000} aria-label="Search events" placeholder="Search events" value={keyword} onChange={e=>setKeyword(e.target.value)}/>
-                <Button type="submit" aria-label="Search"><SearchIcon size={18}/></Button>
-              </form>
+              <div className="events-modes-line">
+                <div className="events-mode" role="group" aria-label="Event view">
+                  <button aria-pressed={!eventQuery&&view==="discover"&&!rankedList} onClick={()=>{if(view!=="discover"||eventQuery)resetDeck();setKeyword("");setEventQuery("");setRankedList(false);selectView("discover")}}><Sparkles size={17}/> For You</button>
+                  <button aria-pressed={!eventQuery&&view==="discover"&&rankedList} onClick={()=>{if(view!=="discover"||eventQuery)resetDeck();setKeyword("");setEventQuery("");setRankedList(true);selectView("discover")}}><List size={17}/> Ranked List</button>
+                  <button aria-pressed={!eventQuery&&view==="browse"} onClick={()=>{if(view!=="browse"||eventQuery)resetDeck();setKeyword("");setEventQuery("");setRankedList(false);selectView("browse")}}><CalendarDays size={17}/> By Date</button>
+                </div>
+              </div>
               <div className="events-filter-row">
                 <button aria-pressed={filters.free_food_only} onClick={()=>{resetDeck();setFilters({...filters,free_food_only:!filters.free_food_only})}}><Utensils size={16}/> Free Food</button>
                 <select aria-label="Event dates" value={filters.date&&filters.date!==todayET()?"custom":filters.through||""} onChange={e=>{if(e.target.value==="custom"){setEditor(true);return}resetDeck();setFilters({...filters,date:e.target.value?todayET():"",through:e.target.value})}}>
@@ -409,7 +425,7 @@ function App() {
                 <Button variant="outline" onClick={() => setEditor(true)}><SlidersHorizontal size={16}/> Filters</Button>
               </div>
               {filters.through&&<p className="event-window">{filters.date===filters.through?"Showing "+formatET(filters.through+"T12:00:00Z",{weekday:"long",month:"short",day:"numeric"}):"Showing your selected dates"} <button onClick={()=>{resetDeck();setFilters({...filters,date:"",through:""})}}>Clear dates</button></p>}
-              <div className="chips topic-scroll">
+              {!eventQuery&&<div className="chips topic-scroll" aria-label="Event interests">
                 {topics.map((t) => {
                   const on = filters.interests.includes(t);
                   return (
@@ -428,18 +444,17 @@ function App() {
                     </button>
                   );
                 })}
-              </div>
+              </div>}
             </section>
-          </>
         )}
         {((tab === "Events") || tab === "Saved") && (
           <section
             className="results"
-            aria-label={tab === "Saved" ? "Saved events" : view==="browse" ? "Upcoming events" : "Ranked events"}
+            aria-label={tab === "Saved" ? "Saved events" : eventQuery ? "Search results" : view==="browse" ? "Upcoming events" : "Ranked events"}
           >
             <div className="section-line">
               <h2>
-                {tab === "Saved" ? "Saved events" : view==="discover" ? (rankedList?"Ranked recommendations":"Swipe recommendations") : "Upcoming events"}
+                {tab === "Saved" ? "Saved events" : eventQuery ? <>Results for <span>“{eventQuery}”</span></> : view==="discover" ? (rankedList?"Ranked recommendations":"Swipe recommendations") : "Upcoming events"}
               </h2>
               {(tab === "Saved" || (listMode&&search.state === "ready")) && (
                 <span className="count">
@@ -461,14 +476,14 @@ function App() {
                   Retry search
                 </Button>
               </div>
-            ) : tab==="Events" && view==="discover" && !rankedList && (rows.length>0||batch.length>0) ? (
+            ) : tab==="Events" && view==="discover" && !listMode && (rows.length>0||batch.length>0) ? (
               card?<SwipeDeck key={card.event_id} event={card} interestMatch={interestMatch?"You selected "+interestMatch+" as an interest. This event has that topic.":savedMatch?"Shares the "+savedMatch+" topic with one of your saved events.":undefined} details={()=>setDetail(card)} save={()=>swipe(card,true)} skip={()=>swipe(card,false)} undo={reviewed.length?undoSwipe:undefined}/>:
               <div className="state"><h3>You’re caught up</h3>{search.state==="ready"&&search.more&&batch.length+reviewed.length<=2000&&<Button onClick={()=>{setBatch([...new Set([...batch,...reviewed.map(r=>r.event.event_id)])]);setReviewed([])}}>Find more events</Button>}{reviewed.length>0&&<Button variant="outline" onClick={undoSwipe}>Undo last swipe</Button>}<Button variant="outline" onClick={()=>setTab("Saved")}>Open Saved</Button></div>
             ) : listRows.length === 0 ? (
               <div className="state">
                 {tab === "Saved"
                   ? "Save an event to find it here."
-                  : filters.free_food_only?"No matching events advertise free food.":"No events match these filters."}
+                  : filters.free_food_only?"No matching events advertise free food.":eventQuery?"No events found. Try a shorter search or a wider date range.":"No events match these filters."}
                 <Button
                   variant="outline"
                   onClick={() =>
@@ -492,7 +507,7 @@ function App() {
                 ))}
               </ol>{tab==="Events"&&listMode&&search.state==="ready"&&search.more&&listRows.length<=2000&&<Button variant="outline" onClick={()=>{setPreviousPages(listRows);setBatch(listRows.map(e=>e.event_id))}}>Show more events</Button>}</>
             )}
-          {tab==="Events"&&view==="discover"&&<details className="match-explanation"><summary>How event ranking works</summary><p>The trained model scores events in the first two weeks using your interests, search words, saved events, and listing details. Higher scores appear first. Later matches appear by date. The model learned from AI-assigned relevance judgments. The Free Food filter checks organizer wording independently of the score.</p></details>}
+          {tab==="Events"&&view==="discover"&&!eventQuery&&<details className="match-explanation"><summary>How event ranking works</summary><p>The trained model scores events in the first two weeks using your interests, search words, saved events, and listing details. Higher scores appear first. Later matches appear by date. The model learned from AI-assigned relevance judgments. The Free Food filter checks organizer wording independently of the score.</p></details>}
           </section>
         )}
         {tab === "About" && (
@@ -540,7 +555,7 @@ function App() {
           <FiltersDialog
             filters={filters}
             source={source} changeSource={setSource}
-            apply={f=>{resetDeck();setFilters(f);setKeyword(f.free_text)}}
+            apply={f=>{resetDeck();setFilters(f)}}
             close={() => setEditor(false)}
           />
         )}

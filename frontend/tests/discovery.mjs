@@ -190,6 +190,15 @@ try {
     assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("charlotte-event-guide.saved.v1"))[0].event_id),first.event_id);
     await page.getByRole("button",{name:"Undo last swipe"}).click();
     await card.press("ArrowLeft");await page.getByRole("button",{name:"Undo last swipe"}).click();
+    const keywordInput=page.getByRole("textbox",{name:"Search events"});
+    await keywordInput.fill("basketball");
+    await keywordInput.press("Enter");
+    await page.getByRole("heading",{name:/Results for.*basketball/}).waitFor();
+    await page.getByRole("button",{name:"Save " + first.title,exact:true}).waitFor();
+    assert.equal(last.view,"search");
+    assert.equal(last.free_text,"basketball");
+    await page.getByRole("button",{name:"Clear search"}).click();
+    await page.getByRole("heading",{name:"Swipe recommendations",exact:true}).waitFor();
     await page.getByRole("button",{name:"By Date",exact:true}).click();
     const save = page.getByRole("button", {
       name: "Save " + first.title,

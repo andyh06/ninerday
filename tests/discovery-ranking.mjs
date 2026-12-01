@@ -22,3 +22,27 @@ assert.equal(discover([later],[],profile).results[0].event_id,"future");
 assert.equal(discover([later],[],{...profile,until:"2027-01-01T00:00:00Z"}).results.length,0);
 assert.equal(discover([later],[],{...profile,seen_ids:["future"]}).results.length,0);
 console.log("Matched original ranks and scores in all three serving cases; open dates, end dates and skips passed.");
+
+const searchProfile={...profile,view:"search",free_text:"show me bassketball at Halton",saved_ids:["title"]};
+const listing=(id,title,location,description)=>({...later,id,duplicate_key:id,title,location,description});
+const searchEvents=[
+  listing("title","Charlotte Basketball","Halton Arena","Conference game"),
+  listing("description","Sports this week","Halton Arena","Come watch basketball"),
+  listing("irrelevant","Art at Halton","Halton Arena","An exhibit"),
+  listing("elsewhere","Basketball","Recreation Center","Intramural game"),
+];
+const found=discover(searchEvents,[],searchProfile);
+assert.deepEqual(found.results.map(event=>event.event_id),["title"]);
+assert.equal(found.results[0].score,undefined);
+assert.deepEqual(discover(searchEvents,[],{...searchProfile,free_text:"basketball Halton"}).results.map(event=>event.event_id),["title","description"]);
+assert.deepEqual(discover(searchEvents,[],{...searchProfile,seen_ids:["title"]}).results,[]);
+const code=listing("workshop","Programming Workshop","Woodward Hall","");
+assert.equal(discover([code],[],{...searchProfile,free_text:"coding workshops"}).results[0].event_id,"workshop");
+console.log("Keyword search handles aliases, typos, venue and title ranking, saved results, and pagination.");
+
+const online=listing("online","Programming Workshop","https://example.com/meeting","");
+const sameTime={...online,id:"cross",duplicate_key:"cross",title:"Programming Workshop at Online",location:null,source_id:"campusevents"};
+const otherTime={...sameTime,id:"other",duplicate_key:"other",start_at:"2027-02-01T11:00:00Z"};
+const paired=discover([{...online,source_id:"ninerengage"},sameTime,otherTime],[],
+  {...searchProfile,free_text:"programming",collapse_cross_posts:true});
+assert.deepEqual(paired.results.map(event=>event.event_id),["online","other"]);

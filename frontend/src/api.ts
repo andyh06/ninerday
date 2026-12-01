@@ -23,6 +23,7 @@ export type CampusEvent = {
   image_url?: string | null;
   topics: string[];
   score?: number;
+  source?: string;
 };
 export type Filters = {
   interests: Topic[];
@@ -54,7 +55,7 @@ export function midnightET(date: string) {
 }
 export async function recommend(
   filters: Filters, ids: string[], signal: AbortSignal, source?:string,
-  view:"discover"|"browse"="discover", seen:string[]=[]
+  view:"discover"|"browse"|"search"="discover", seen:string[]=[]
 ): Promise<{events: CampusEvent[], mode: "model" | "calendar", sources: Record<string,string>, more:boolean}> {
   let until:string|undefined;
   if(filters.through){

@@ -105,7 +105,7 @@ Deno.serve(async req=>{
     !Array.isArray(saved_ids)||saved_ids.length>50||!saved_ids.every(i=>typeof i==="string"&&/^[a-zA-Z0-9_-]{1,128}$/.test(i))||
     (as_of!==undefined && (typeof as_of!=="string" || !Number.isFinite(Date.parse(as_of))))) return json({error:"Invalid search"},422);
   const {view,until,seen_ids=[],free_food_only=false}=input||{};
-  if(typeof free_food_only!=="boolean"||(free_food_only&&!view)||(view!==undefined && !["discover","browse"].includes(view)) ||
+  if(typeof free_food_only!=="boolean"||(free_food_only&&!view)||(view!==undefined && !["discover","browse","search"].includes(view)) ||
     (until!=null && (typeof until!=="string" || !Number.isFinite(Date.parse(until)) || Date.parse(until)<=Date.parse(as_of))) ||
     !Array.isArray(seen_ids)||seen_ids.length>2000||!seen_ids.every(i=>typeof i==="string"&&/^[a-zA-Z0-9_-]{1,128}$/.test(i)))
     return json({error:"Invalid discovery filters"},422);
