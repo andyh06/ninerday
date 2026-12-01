@@ -14,6 +14,7 @@ export default async function handler(req, res) {
       signal:AbortSignal.timeout(28000)});
     if (!feed.ok) return res.status(feed.status === 422 ? 422 : 503).json({error:"Calendar request failed"});
     const listing = await feed.json();
+    if (req.body?.source) return res.status(200).json(listing);
     try {
       const input = {...JSON.parse(body), as_of:listing.as_of};
       const ranked = await fetch(model, {method:"POST", body:JSON.stringify(input), headers, signal:AbortSignal.timeout(7000)});

@@ -96,8 +96,8 @@ Deno.serve(async req=>{
   if(req.method!=="POST") return json({error:"POST required"},405);
   let input;
   try {input=await req.json()} catch {return json({error:"Invalid JSON"},422)}
-  const {as_of,interests=[],free_text="",limit=10,saved_ids=[]}=input || {};
-  if(!Number.isInteger(limit)||limit<1||limit>50||!Array.isArray(interests)||interests.length>8||
+  const {as_of,interests=[],free_text="",limit=10,saved_ids=[],source}=input || {};
+  if((source!==undefined && !Object.hasOwn(feeds,source)) || !Number.isInteger(limit)||limit<1||limit>50||!Array.isArray(interests)||interests.length>8||
     !interests.every(i=>Object.hasOwn(terms,i))||typeof free_text!=="string"||free_text.length>1000||
     !Array.isArray(saved_ids)||saved_ids.length>50||!saved_ids.every(i=>typeof i==="string"&&/^[a-zA-Z0-9_-]{1,128}$/.test(i))||
     (as_of!==undefined && (typeof as_of!=="string" || !Number.isFinite(Date.parse(as_of))))) return json({error:"Invalid search"},422);
@@ -112,12 +112,13 @@ Deno.serve(async req=>{
     const words=free_text.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const results=[];
     for(const e of snapshot.events.sort((a,b)=>a.start_at.localeCompare(b.start_at)||a.id.localeCompare(b.id))) {
+      if(source && e.source_id!==source) continue;
       if(seen.has(e.duplicate_key)) continue;
       seen.add(e.duplicate_key);
       if(saved_ids.includes(e.id) || (interests.length && !e.tags.topics.some(t=>interests.includes(t)))) continue;
       const text=(e.title+" "+e.description+" "+(e.location||"")+" "+e.tags.topics.join(" ")).toLowerCase();
       if(!words.every(word=>text.includes(word))) continue;
-      results.push({event_id:e.id,title:e.title,start_at:e.start_at,location:e.location,url:e.url,image_url:e.image_url??null,source:e.source_id,topics:e.tags.topics});
+      results.push({event_id:e.id,title:e.title,description:clean(e.description).slice(0,1800),start_at:e.start_at,location:e.location,url:e.url,image_url:e.image_url??null,source:e.source_id,topics:e.tags.topics});
       if(results.length===limit) break;
     }
     return json({mode:"calendar",sources:snapshot.sources,as_of:new Date(start).toISOString(),results});

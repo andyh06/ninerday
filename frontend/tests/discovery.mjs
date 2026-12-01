@@ -19,7 +19,7 @@ const mime = {
 };
 const server = createServer(async (req, res) => {
   const path = new URL(req.url, "http://localhost").pathname;
-  if (path !== "/" && !/^\/assets\/[a-zA-Z0-9_.-]+$/.test(path)) {
+  if (path !== "/" && !/^\/(?:assets|campus(?:\/leaflet)?)\/[a-zA-Z0-9_.-]+$/.test(path)) {
     res.writeHead(404).end();
     return;
   }
@@ -75,7 +75,25 @@ try {
         json: mode === "empty" ? { ...fixture, results: [] } : fixture,
       });
     });
+    await page.route("**/api/live/campus?*",route=>route.fulfill({json:{checked:"2026-11-30T17:05:00Z",stops:{"7514":"Student Union West","7530":"Student Union East"},feeds:{
+      parking:{ok:true,data:[{name:"Union Deck",percent:42}]},buses:{ok:true,data:[]},arrivals:{ok:true,data:{stop:"Student Union West",rows:[{route:"Gold",bus:"123",eta:"3 min"}]}},
+      cafe:{ok:true,data:{label:"8 AM – 4 PM"}},library:{ok:true,data:{label:"7 AM – midnight"}},recreation:{ok:false},diningNews:{ok:true,data:[]},transitNews:{ok:true,data:[]}}}}));
     await page.goto("http://127.0.0.1:" + server.address().port);
+    await page.getByRole("heading",{name:"Today on campus"}).waitFor();
+    await page.getByText("42% available").click();
+    await page.getByRole("heading",{name:"Parking decks"}).waitFor();
+    await page.getByRole("button",{name:"Transit",exact:true}).click();
+    await page.getByText("3 min",{exact:true}).waitFor();
+    await page.getByRole("button",{name:"Dining",exact:true}).click();
+    await page.getByText("8 AM – 4 PM",{exact:true}).waitFor();
+    await page.getByRole("button",{name:"Schedule",exact:true}).click();
+    await page.getByRole("button",{name:"Add class"}).click();
+    await page.getByLabel("Course name").fill("ITSC 2214");
+    await page.getByLabel("Building",{exact:true}).fill("Colvard");
+    await page.getByLabel("Room",{exact:true}).fill("2300");
+    await page.getByRole("button",{name:"Save class"}).click();
+    await page.getByText("ITSC 2214",{exact:true}).first().waitFor();
+    await page.getByRole("button",{name:"Campus",exact:true}).click();
     await page.getByText("Finding events…").waitFor();
     const pending = await firstRequest;
     mode = "ok";
@@ -90,8 +108,9 @@ try {
     await missingPhoto.locator("time.calendar").waitFor();
     assert.equal(await page.title(),"NinerDay");
     await page.getByRole("button",{name:"Campus",exact:true}).click();
+    await page.getByRole("button",{name:"Resources",exact:true}).click();
     assert.equal(await page.getByRole("region",{name:"Around campus"}).getByRole("link").count(),6);
-    await page.getByRole("button",{name:"Discover",exact:true}).click();
+    await page.getByRole("button",{name:"Events",exact:true}).click();
     await save.click();
     await page.reload();
     await page
@@ -153,7 +172,7 @@ try {
     console.log(
       "PASS isolated Chromium UI " +
         width +
-        "px: NinerDay header, campus links, organizer photo, missing-photo fallback, loading, ranked results, save, reload, saved_ids, unsave, validation, custom search, empty, 422, 503, offline, timeout, retry, layout",
+        "px: NinerDay Today widgets, live parking and bus fixtures, dining, timetable persistence, tab navigation, campus resources, organizer photo, missing-photo fallback, loading, ranked results, save, reload, saved_ids, unsave, validation, custom search, empty, 422, 503, offline, timeout, retry, layout",
     );
     await context.close();
   }

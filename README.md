@@ -67,3 +67,13 @@ To run the isolated desktop and mobile browser tests, run `npx playwright instal
 Import postman_collection.json into Postman and run the collection. Its deployed checks cover health, the configured Supabase adapter, pipeline information, the valid ranking order and invalid requests. Capture the Postman runner and individual response views after a passing run.
 
 The D5 database parity record in evidence/d5-database-parity.json compares all three original cases with actual rows read through the Supabase window function. Its scope is a local replay. Other preexisting evidence files date from D4.
+
+## Student companion
+
+NinerDay opens on Today. Map, Campus, Dining and Schedule are primary tabs. Bookmarks and About are in the header. The personal timetable is stored on the device. Campus combines the UNC Charlotte and Niner Engage calendars. Select a calendar to browse only that source, or open an event to see its details and save it.
+
+The Vercel function at `GET /api/live/campus` reads UNC Charlotte Parking Availability (`/decks`), Passio GO agency 1053 (bus locations and stop predictions), the Atkins hours API (building and café), University Recreation's published operating periods, Dining Services' academic-year closures and Dining and PaTS news. It uses public endpoints with no additional credentials. It returns per-source availability, its retrieval timestamp and campus-local times. Parking readings are percentages **available**. Transit predictions older than five minutes are omitted. Check the stop selector in Map → Transit to change stops. The map includes the university's October 19, 2026 public campus-map coordinates and published route paths. Leaflet's license is in `frontend/public/campus/leaflet/LICENSE`. Map tiles are attributed to OpenStreetMap contributors.
+
+Dining-hall menus are requested on demand via `GET /api/live/menu?hall=sovi` or `hall=207`. Dine on Campus can decline server requests. A failed lookup shows an unavailable state with retry. Current classroom vacancy and facility headcounts require a permitted source. The map identifies buildings and study spaces without making room availability claims. Dining hall exterior photographs are from UNC Charlotte Dining Services. The library café hours, closures and dining news have independent sources.
+
+To verify, open Today, select a parking or transit widget, compare the reading in Map, select a different bus stop, and search for a building. Add a recurring class under Schedule, reload and confirm its details. Open Campus → Events, choose each calendar and check that event details show the correct source. The existing `npm run test:ui` command in `frontend` exercises the companion and event flows on desktop and mobile.

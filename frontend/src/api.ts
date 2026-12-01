@@ -19,6 +19,7 @@ export type CampusEvent = {
   start_at: string;
   location: string | null;
   url: string | null;
+  description?:string;
   image_url?: string | null;
   topics: string[];
   score?: number;
@@ -60,12 +61,14 @@ export async function recommend(
   filters: Filters,
   ids: string[],
   signal: AbortSignal,
+  source?:string,
 ): Promise<{events: CampusEvent[], mode: "model" | "calendar", sources: Record<string,string>}> {
   const res = await fetch("/api/live/recommendations", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     signal,
     body: JSON.stringify({
+      source,
       interests: filters.interests,
       free_text: filters.free_text,
       as_of: new Date(Math.max(Date.now(), Date.parse(midnightET(filters.date)))).toISOString(),
