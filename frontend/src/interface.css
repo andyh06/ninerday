@@ -148,7 +148,7 @@ main[data-page="events"] { max-width: 1000px; }
 .events-filter-row { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 10px; }
 .events-filter-row .button, .events-filter-row>button:first-child, .events-filter-row select { min-height: 44px; padding: 4px 10px; font-size: 13px; border-radius: 8px; }
 .events-filter-row button svg { width: 14px; height: 14px; flex: none; }
-.events-filter-row select { font-weight: 650; max-width: 100%; }
+.events-filter-row select { font-weight: 650; width: auto; max-width: 100%; }
 .events-controls .chips { margin: 6px 0 0; padding-block: 3px; }
 .events-controls .chips button { min-height: 40px; font-size: 12px; }
 .events-controls .event-window { margin: 3px 0; }
@@ -206,6 +206,8 @@ main[data-page="events"]>.results h2 span { color: #365367; }
 @media(max-width: 680px) {
   .events-mast { flex-direction: column; align-items: stretch; gap: 12px; margin-bottom: 8px; }
   .events-search, .events-mode { width: 100%; }
+  .events-filter-row { display: grid; grid-template-columns: auto minmax(0,1fr) auto; }
+  .events-filter-row select { width: 100%; min-width: 0; text-overflow: ellipsis; }
   main[data-page="events"]>.results { margin-top: 16px; }
   .nd-columns, .nd-dining { grid-template-columns: 1fr; gap: 12px; }
   .events-controls .chips { padding-inline: 2px; }
@@ -217,7 +219,7 @@ main[data-page="events"]>.results h2 span { color: #365367; }
 @media(max-width: 355px) {
   .nd-jump span { display: none; }
   .events-mode button { font-size: 13px; gap: 4px; }
-  .events-mode button svg { width: 13px; }
+  .events-mode button svg { display: none; }
   .events-filter-row .button, .events-filter-row>button:first-child, .events-filter-row select { padding-inline: 7px; font-size: 12px; }
   .events-filter-row button { gap: 3px; }
   .map-quick button { padding-inline: 7px; font-size: 12px; }

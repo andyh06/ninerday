@@ -398,7 +398,7 @@ function App() {
                   <div className="events-search-field">
                     <SearchIcon size={18} aria-hidden="true"/>
                     <input type="text" enterKeyHint="search" maxLength={1000} aria-label="Search events"
-                      placeholder="Event, topic, or location" value={keyword} onChange={e=>{
+                      placeholder="Find campus events" value={keyword} onChange={e=>{
                         setKeyword(e.target.value);
                         if(!e.target.value.trim()&&eventQuery){resetDeck();setEventQuery("")}
                       }}/>
