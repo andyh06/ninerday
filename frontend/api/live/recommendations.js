@@ -14,9 +14,9 @@ export default async function handler(req, res) {
       signal:AbortSignal.timeout(28000)});
     if (!feed.ok) return res.status(feed.status === 422 ? 422 : 503).json({error:"Calendar request failed"});
     const listing = await feed.json();
-    if (req.body?.source || req.body?.view==="browse" || req.body?.until || req.body?.seen_ids?.length) return res.status(200).json(listing);
+    if (req.body?.free_food_only || req.body?.source || req.body?.view==="browse" || req.body?.until || req.body?.seen_ids?.length) return res.status(200).json(listing);
     try {
-      const {view,until,seen_ids,...profile}=JSON.parse(body);
+      const {view,until,seen_ids,free_food_only,...profile}=JSON.parse(body);
       const input = {...profile, as_of:listing.as_of};
       const ranked = await fetch(model, {method:"POST", body:JSON.stringify(input), headers, signal:AbortSignal.timeout(2200)});
       if (ranked.ok) {

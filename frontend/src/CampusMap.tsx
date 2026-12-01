@@ -1,7 +1,9 @@
 import {useEffect,useMemo,useRef,useState} from "react";
-import {ArrowLeft,ArrowUpRight,BookOpen,BedDouble,Building2,BusFront,CarFront,Check,ChevronRight,Utensils,GraduationCap,Layers,LocateFixed,MapPin,Minus,Plus,Printer,Route,Search,X} from "lucide-react";
+import {ArrowLeft,ArrowUpRight,BookOpen,BedDouble,Building2,BusFront,CarFront,Check,ChevronRight,Utensils,GraduationCap,Layers,LocateFixed,MapPin,Minus,Pin,Plus,Printer,Route,Search,X} from "lucide-react";
 import iconArt from "./map-icons.json";
-import {places,routes,buildingCalendar,type Bus,type CampusState,type Place} from "./companion";
+import {places,routes,type Bus,type CampusState,type Place} from "./companion";
+import {buildingCalendar,calendarUrl,locationSearch,roomCalendars} from "./roomCalendars";
+import type {FavoritePlaces} from "./userPlaces";
 import {Availability} from "./Availability";
 import {Arrivals,CheckTime} from "./Widgets";
 
@@ -25,8 +27,8 @@ const defaultLayers=["Buildings","Housing","Classrooms","Dining","Study spaces",
 const noBuses:Bus[]=[];
 function tooltip(text:string){const span=document.createElement("span");span.textContent=text;return span}
 const pinArt=new Map(Object.entries(iconArt));
-type Props={campus:CampusState;initialMode:string;initialCategory:string;selected:string;choose:(s:string)=>void;stop:string;setStop:(s:string)=>void;close:()=>void};
-export function CampusMapView({campus,initialMode,initialCategory,selected,choose,stop,setStop,close}:Props){
+type Props={favorites:FavoritePlaces;campus:CampusState;initialMode:string;initialCategory:string;selected:string;choose:(s:string)=>void;stop:string;setStop:(s:string)=>void;close:()=>void};
+export function CampusMapView({favorites,campus,initialMode,initialCategory,selected,choose,stop,setStop,close}:Props){
  const [enabled,setEnabled]=useState<string[]>(()=>initialMode==="Transit"?["Bus stops","Buses","Routes"]:initialCategory==="All"?defaultLayers:[initialCategory]);
  const [panel,setPanel]=useState<string|null>(initialMode==="Places"?null:initialMode);
  const [q,setQ]=useState(""),[route,setRoute]=useState("All routes"),[vehicle,setVehicle]=useState(""),[message,setMessage]=useState(""),[position,setPosition]=useState<Coord|null>(null),[zoom,setZoom]=useState(16),[tileError,setTileError]=useState(false);
@@ -90,10 +92,11 @@ export function CampusMapView({campus,initialMode,initialCategory,selected,choos
  return <section className="map-screen" aria-label="Campus map">
    <div className="map-canvas" ref={el} aria-label="Interactive campus map"/>
    <div className="map-toolbar"><button className="map-round" aria-label="Exit map" onClick={close}><ArrowLeft/></button><div className="map-search"><Search size={18}/><input aria-label="Find a place" placeholder="Search campus" type="search" value={q} onChange={e=>{setQ(e.target.value);setPanel(e.target.value?"Search":null)}}/></div><button className="map-round" aria-label="Map layers" aria-expanded={panel==="Layers"} onClick={()=>show("Layers")}><Layers/></button></div>
-   <div className="map-quick">{["Transit","Parking","Places"].map(name=><button className={panel===name?"on":""} key={name} onClick={()=>show(name)}>{name==="Transit"?<BusFront/>:name==="Parking"?<CarFront/>:<MapPin/>}{name}</button>)}</div>
+   <div className="map-quick">{["Transit","Parking","Places","Calendars"].map(name=><button className={panel===name?"on":""} key={name} onClick={()=>show(name)}>{name==="Transit"?<BusFront/>:name==="Parking"?<CarFront/>:<MapPin/>}{name}</button>)}</div>
    <div className="map-tools"><button aria-label="Zoom in" onClick={()=>map.current?.zoomIn()}><Plus/></button><button aria-label="Zoom out" onClick={()=>map.current?.zoomOut()}><Minus/></button><button aria-label="My location" onClick={locate}><LocateFixed/></button></div>
    {(message||tileError)&&<div role="status" className="map-msg">{message||"Street tiles unavailable. Campus layers are still visible."}</div>}
-   {(panel||current||bus)&&<div className="map-sheet"><div className="sheet-head"><h2>{panel==="Search"?"Search results":panel==="Layers"?"Map layers":panel==="Transit"?"Niner Transit":panel==="Parking"?"Parking decks":panel==="Places"?"Campus places":current?.name||bus?.route}</h2><button aria-label="Close map panel" onClick={()=>{setPanel(null);setQ("");choose("");setVehicle("")}}><X size={18}/></button></div>
+   {(panel||current||bus)&&<div className="map-sheet"><div className="sheet-head"><h2>{panel==="Search"?"Search results":panel==="Layers"?"Map layers":panel==="Transit"?"Niner Transit":panel==="Parking"?"Parking decks":panel==="Places"?"Campus places":panel==="Calendars"?"Building calendars":current?.name||bus?.route}</h2><button aria-label="Close map panel" onClick={()=>{setPanel(null);setQ("");choose("");setVehicle("")}}><X size={18}/></button></div>
+    {panel==="Calendars"&&<ul className="map-calendars">{roomCalendars.map(([name,id])=><li key={id}><a href={calendarUrl(id)} target="_blank" rel="noreferrer">{name} <ArrowUpRight size={14}/></a></li>)}</ul>}
     {panel==="Layers"&&<div className="layer-list">{layers.map(l=><button key={l.id} aria-pressed={enabled.includes(l.id)} onClick={()=>layer(l.id)}><span style={{color:l.color}}><l.icon size={18}/>{l.name}</span>{enabled.includes(l.id)?<Check size={18}/>:<i/>}</button>)}</div>}
     {(panel==="Search"||panel==="Places")&&<div className="map-results">{matches.length?matches.map(p=><button key={p.id} onClick={()=>select(p)}><span><strong>{p.name}</strong><small>{p.category} · {p.note}</small></span><ChevronRight size={17}/></button>):<p>No places match that search.</p>}</div>}
     {panel==="Transit"&&<><CheckTime campus={campus}/><Arrivals campus={campus} stop={stop} setStop={id=>{setStop(id);const p=places.find(p=>p.id==="passio-"+id);if(p)map.current?.setView([p.lat,p.lng],17)}}/><label>Route layer<select value={route} onChange={e=>setRoute(e.target.value)}>{["All routes",...routes.map(r=>r.name)].map(n=><option key={n}>{n}</option>)}</select></label></>}
@@ -101,9 +104,10 @@ export function CampusMapView({campus,initialMode,initialCategory,selected,choos
     {current&&<><p>{current.category} · {current.note}</p>{selectedDeck&&<Availability percent={selectedDeck.percent}/>}
      <div className="map-detail-actions"><a href={`https://www.google.com/maps/dir/?api=1&destination=${current.lat},${current.lng}&travelmode=walking`} target="_blank" rel="noreferrer">Walking directions <ArrowUpRight size={16}/></a>
      {current.category==="Bus stops"&&(stopId?<div className="map-arrivals"><strong>Arrivals</strong>{stop===stopId?<Arrivals campus={campus} stop={stopId}/>:<p>Checking arrivals…</p>}</div>:<small>Arrival times unavailable for this stop.</small>)}
+     {(current.category==="Study spaces"||current.category==="Dining"||current.id==="library")&&<button aria-pressed={favorites.ids.includes(current.id)} onClick={()=>favorites.toggle(current.id)}><Pin size={15}/>{favorites.ids.includes(current.id)?"Unpin place":"Pin place"}</button>}
      {current.category==="Study spaces"&&<a href="https://atkinsreservations.charlotte.edu/" target="_blank" rel="noreferrer">Study rooms ↗</a>}
-     {buildingCalendar(current)&&<a href={buildingCalendar(current)} target="_blank" rel="noreferrer">Building calendar ↗</a>}
-     {current.category==="Classrooms"&&!buildingCalendar(current)&&<a href="https://25live.collegenet.com/pro/uncc#!/home/search/location" target="_blank" rel="noreferrer">Room schedule ↗</a>}</div></>}
+     {buildingCalendar(current.id)&&<a href={buildingCalendar(current.id)} target="_blank" rel="noreferrer">Building calendar ↗</a>}
+     {current.id!=="library"&&current.category==="Classrooms"&&!buildingCalendar(current.id)&&<a href={locationSearch} target="_blank" rel="noreferrer">Room schedule ↗</a>}</div></>}
     {bus&&<p>Bus {bus.name} · Reported {bus.reported}</p>}
    </div>}
  </section>

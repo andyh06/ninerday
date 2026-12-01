@@ -30,6 +30,7 @@ export type Filters = {
   date: string;
   through:string;
   limit: number;
+  free_food_only:boolean;
 };
 export const initial: Filters = {
   interests: [],
@@ -37,6 +38,7 @@ export const initial: Filters = {
   date: "",
   through:"",
   limit: 10,
+  free_food_only:false,
 };
 const eastern = "America/New_York";
 export const formatET = (value: string, options: Intl.DateTimeFormatOptions) =>
@@ -64,7 +66,7 @@ export async function recommend(
     headers: { "Content-Type": "application/json" },
     signal,
     body: JSON.stringify({
-      source, view, until, seen_ids:seen,
+      source, view, until, seen_ids:seen, free_food_only:filters.free_food_only,
       interests: filters.interests,
       free_text: filters.free_text,
       as_of: new Date(Math.max(Date.now(), filters.date?Date.parse(midnightET(filters.date)):0)).toISOString(),

@@ -1,5 +1,6 @@
 import { XMLParser } from "npm:fast-xml-parser@4.5.3";
 
+import {hasFreeFood} from "./eventPerks.ts";
 import {discover} from "./ranking.mjs";
 
 const feeds = {
@@ -103,8 +104,8 @@ Deno.serve(async req=>{
     !interests.every(i=>Object.hasOwn(terms,i))||typeof free_text!=="string"||free_text.length>1000||
     !Array.isArray(saved_ids)||saved_ids.length>50||!saved_ids.every(i=>typeof i==="string"&&/^[a-zA-Z0-9_-]{1,128}$/.test(i))||
     (as_of!==undefined && (typeof as_of!=="string" || !Number.isFinite(Date.parse(as_of))))) return json({error:"Invalid search"},422);
-  const {view,until,seen_ids=[]}=input||{};
-  if((view!==undefined && !["discover","browse"].includes(view)) ||
+  const {view,until,seen_ids=[],free_food_only=false}=input||{};
+  if(typeof free_food_only!=="boolean"||(free_food_only&&!view)||(view!==undefined && !["discover","browse"].includes(view)) ||
     (until!=null && (typeof until!=="string" || !Number.isFinite(Date.parse(until)) || Date.parse(until)<=Date.parse(as_of))) ||
     !Array.isArray(seen_ids)||seen_ids.length>2000||!seen_ids.every(i=>typeof i==="string"&&/^[a-zA-Z0-9_-]{1,128}$/.test(i)))
     return json({error:"Invalid discovery filters"},422);
@@ -119,7 +120,7 @@ Deno.serve(async req=>{
       if(!Object.keys(snapshot.sources).length)return json({error:"Calendar temporarily unavailable"},503);
       const savedById=new Map(snapshot.saved.map(e=>[e.id,e]));
       const history=saved_ids.map(id=>savedById.get(id)).filter(Boolean);
-      return json({...discover(snapshot.events,history,{view,until,seen_ids,as_of:startISO,interests,free_text,saved_ids,source,limit}),sources:snapshot.sources});
+      return json({...discover(snapshot.events,history,{view,until,seen_ids,as_of:startISO,interests,free_text,saved_ids,source,limit},free_food_only?(event)=>hasFreeFood(event.title,event.description):undefined),sources:snapshot.sources});
     }
     const snapshot=await rpc("d5_current_window",{starts_at:new Date(start).toISOString(),saved:[]});
     if(!Object.keys(snapshot.sources).length) return json({error:"Calendar temporarily unavailable"},503);

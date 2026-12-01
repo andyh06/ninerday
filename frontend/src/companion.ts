@@ -9,8 +9,6 @@ export const places:Place[]=[
  ...geography.places.filter(p=>p.category!=="Bus stops"),
  ...transitStops.map(p=>({id:"passio-"+p.id,name:p.name,category:"Bus stops",note:"Niner Transit",lat:p.lat,lng:p.lng,aliases:[]})),
 ];
-export const atkinsCalendar="https://25live.collegenet.com/pro/uncc#!/home/search/location/availability/621301";
-export const buildingCalendar=(place:Place)=>place.name==="Atkins Library"?atkinsCalendar:undefined;
 export const routes=geography.routes;
 export type Course={id:string,name:string,title:string,building:string,room:string,days:number[],start:string,end:string,termStart:string,termEnd:string};
 type Core={validateClass:(c:Course)=>boolean;overlaps:(a:Course,b:Course)=>boolean;addDays:(date:string,n:number)=>string;weekday:(date:string)=>number;classesOnDate:(c:Course[],date:string)=>Course[];nextClass:(c:Course[])=>Course & {date:string,inProgress:boolean}|null;calendar:(c:Course[])=>string};

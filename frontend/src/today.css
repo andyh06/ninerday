@@ -58,3 +58,10 @@
 .nd-snapshot-grid a,.nd-dining-links a{display:flex;align-items:center;gap:4px;min-height:36px;font-size:13px;color:#255540}.nd-snapshot-grid a svg{flex:none}
 .nd-dining-links{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin-top:8px}.nd-dining-links a,.nd-dining-links button{min-height:44px}
 @media(max-width:360px){.nd-snapshot-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.nd-snapshot-grid article:last-child{grid-column:1/-1}}
+.nd-snapshot-grid article:first-child{background:#f1f4fb;border-color:#d6dff1}.nd-snapshot-grid article:first-child>svg{color:#375681}
+.nd-snapshot-grid article:nth-child(2){background:#fff8e8;border-color:#efdfb5}.nd-snapshot-grid article:nth-child(3){background:#fdf1ec;border-color:#eed8cb}
+.nd-occupancy-meter{width:100%;height:12px;accent-color:#24634a}.nd-snapshot-grid small{font-variant-numeric:tabular-nums}
+.nd-parking-list li>div{flex:1}.nd-parking-list li>div>strong{display:block;margin-bottom:5px}
+.nd-parking-list li>button,.nd-favorites button{border:1px solid var(--rule);border-radius:10px;background:white;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:6px 10px;color:#235440}
+.nd-parking-list li>button[aria-pressed=true]{background:#e1efe6;border-color:#9cbcaa}
+.nd-favorites{margin-bottom:18px}.nd-favorites h2{margin-bottom:8px}.nd-favorites>div{display:flex;gap:7px;flex-wrap:wrap}

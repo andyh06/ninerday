@@ -18,7 +18,7 @@ function similarity(a,b){
 const eventText=e=>[e.title||'',e.description||''].join(' ');
 const group=e=>(e.title||'').toLowerCase().replace(/\([^)]*\)/g,' ').replace(/\s+at\s+.*$/,'').replace(/[^a-z ]+/g,' ').trim().split(/\s+/).join(' ');
 const compare=(a,b)=>a<b?-1:a>b?1:0;
-export function discover(events,saved,input){
+export function discover(events,saved,input,include=()=>true){
   const start=Date.parse(input.as_of), end=input.until?Date.parse(input.until):Infinity;
   const interests=new Set(input.interests||[]),savedTopics=new Set(saved.flatMap(e=>e.tags?.topics||[]));
   const query=vector([[...interests].join(' '),input.free_text||'',...saved.map(eventText)].join(' '));
@@ -34,7 +34,7 @@ export function discover(events,saved,input){
   const results=[];
   const terms=(input.free_text||'').trim().toLowerCase().split(/\s+/).filter(Boolean);
   for(const e of pool){
-    const ms=Date.parse(e.start_at);if(ms>=end||omitted.has(e.id))continue;
+    const ms=Date.parse(e.start_at);if(ms>=end||omitted.has(e.id)||!include(e))continue;
     const ts=new Set(e.tags?.topics||[]),matches=[...ts].filter(t=>interests.has(t)).length;
     let score;
     if(input.view==='discover' && ms<start+fortnight){

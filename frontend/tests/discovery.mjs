@@ -115,7 +115,7 @@ try {
     await page.getByLabel("My bus stop").selectOption("7514");
     await page.getByText("3 min",{exact:true}).waitFor();
     await page.getByRole("button",{name:"Parking",exact:true}).click();
-    await page.getByLabel("My parking deck").selectOption("Union Deck");
+    await page.getByRole("button",{name:"Pin Union Deck",exact:true}).click();
     await page.reload();
     await page.getByText("42% available").waitFor();
     await page.getByRole("group",{name:"Choose an agenda day"}).getByRole("button").nth(1).click();
@@ -160,9 +160,9 @@ try {
     mode = "ok";
     await pending.fulfill({ json: fixture });
     await page.getByRole("button",{name:"Clear dates"}).click();
-    await page.getByRole("button",{name:"For you",exact:true}).click();
+    await page.getByRole("button",{name:"For You",exact:true}).click();
     await page.getByText("How event ranking works",{exact:true}).click();
-    await page.getByText(/For you uses a trained model/).waitFor();
+    await page.getByText(/The trained model scores events/).waitFor();
     await page.getByText("How event ranking works",{exact:true}).click();
     const first = fixture.results[0];
     await page.getByRole("article",{name:new RegExp(first.title.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"))}).waitFor();
@@ -173,7 +173,7 @@ try {
     assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("charlotte-event-guide.saved.v1"))[0].event_id),first.event_id);
     await page.getByRole("button",{name:"Undo last swipe"}).click();
     await card.press("ArrowLeft");await page.getByRole("button",{name:"Undo last swipe"}).click();
-    await page.getByRole("button",{name:"By date",exact:true}).click();
+    await page.getByRole("button",{name:"By Date",exact:true}).click();
     const save = page.getByRole("button", {
       name: "Save " + first.title,
       exact: true,
