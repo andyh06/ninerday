@@ -2,7 +2,7 @@
 
 An unofficial UNC Charlotte student companion built by DTSC 3602 Group 13. Plan a day around classes and saved events, check the next bus or parking availability, and discover something worth staying on campus for.
 
-[Open NinerDay](https://ninerday.vercel.app/), [interactive API docs](https://n-a-testing--charlotte-events-d4-api.us-east.modal.run/docs), [submission release](https://github.com/n-a-testing/charlotte-events-d4/tree/d5-ninerday-final)
+[Open NinerDay](https://ninerday.vercel.app/), [interactive API docs](https://n-a-testing--charlotte-events-d4-api.us-east.modal.run/docs), [submission release](https://github.com/n-a-testing/charlotte-events-d4/tree/d5-ninerday-final.1)
 
 | In the app | Try it |
 | --- | --- |

@@ -40,7 +40,7 @@ export function CampusMapView({campus,initialMode,initialCategory,selected,choos
  const chooseRef=useRef(pickPlace);chooseRef.current=pickPlace;
  useEffect(()=>{
    if(!el.current||!window.L)return;
-   const L=window.L,m=L.map(el.current,{zoomControl:false,minZoom:12,maxZoom:19}).setView([35.3073,-80.7336],16);map.current=m;
+   const L=window.L,m=L.map(el.current,{zoomControl:false,zoomAnimation:false,markerZoomAnimation:false,minZoom:12,maxZoom:19}).setView([35.3073,-80.7336],16);map.current=m;
    let loaded=false;const tile=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · UNC Charlotte Facilities'}).addTo(m);
    tile.on("tileload",()=>{loaded=true;setTileError(false)}).on("tileerror",()=>{if(!loaded)setTileError(true)});
    m.on("zoomend",()=>setZoom(m.getZoom()));const ro=new ResizeObserver(()=>m.invalidateSize());ro.observe(el.current);
