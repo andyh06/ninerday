@@ -348,7 +348,7 @@ function App() {
         </div>
       </header>
       <main>
-        {tab==="Today"&&<Today campus={campus} courses={courses} saved={saved} commute={commute} schedule={showSchedule} open={openTab} openMap={mode=>{if(mode==="Transit"&&commute.stop)setStop(commute.stop);openMap(mode)}} openEvent={setDetail}/>}
+        {tab==="Today"&&<Today openPlace={openPlace} campus={campus} courses={courses} saved={saved} commute={commute} schedule={showSchedule} open={openTab} openMap={mode=>{if(mode==="Transit"&&commute.stop)setStop(commute.stop);openMap(mode)}} openEvent={setDetail}/>}
         {tab==="Schedule"&&<Schedule initialDay={scheduleDay} adding={addingClass} courses={courses} update={updateCourses} onMap={openPlace}/>}
         {tab==="Dining"&&<Dining campus={campus} openPlace={openPlace}/>}
         {tab==="Map"&&<CampusMapView campus={campus} initialMode={mapMode} initialCategory={category} selected={place} choose={choose} stop={stop} setStop={setStop} close={()=>setTab(mapReturn.current)}/>}

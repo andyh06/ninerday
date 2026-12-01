@@ -1,8 +1,15 @@
 # NinerDay
 
-An unofficial UNC Charlotte student companion from DTSC 3602, Group 13. Browse upcoming campus events starting today in Eastern Time. Current listings are imported from Niner Engage and UNC Charlotte Campus Events on demand, at most once per source every ten minutes. The About screen shows the last successful refresh for each available source.
+An unofficial UNC Charlotte student companion built by DTSC 3602 Group 13. Plan a day around classes and saved events, check the next bus or parking availability, and discover something worth staying on campus for.
 
-[NinerDay](https://ninerday.vercel.app), [Modal API](https://n-a-testing--charlotte-events-d4-api.us-east.modal.run), [API docs](https://n-a-testing--charlotte-events-d4-api.us-east.modal.run/docs)
+[Open NinerDay](https://ninerday.vercel.app/), [interactive API docs](https://n-a-testing--charlotte-events-d4-api.us-east.modal.run/docs), [submission release](https://github.com/n-a-testing/charlotte-events-d4/tree/d5-ninerday-final)
+
+| In the app | Try it |
+| --- | --- |
+| Today | Pick a day, add a recurring class, then use **Locate class** for a recognized building. Pin a bus stop or parking deck for your commute. |
+| Campus | Select interests, swipe right to save an event, or switch to a chronological list. Open the organizer’s listing for registration. |
+| Map | Search a building, show transit or parking layers, and open walking directions. |
+| Dining | Choose a dining hall and meal period. When a menu is unavailable, retry or open its official page. |
 
 ## How NinerDay finds events
 
@@ -32,7 +39,9 @@ Model implementation and checks are in [pipeline_def.py](pipeline_def.py), [the 
 
 The November 30, 2026 production check covered the Today agenda, class creation, saved commute choices, live parking, the full-screen map and swipe-to-save at 390 px and 1280 px. An isolated browser run covered feed failures and retries, validation errors, timeouts, empty results and local persistence. All 15 Python tests passed in the pinned environment, and all three existing ranking cases matched the original scores and order.
 
-The public Modal deployment answered health, metadata and frozen ranking requests. Its OpenAPI document still listed only the D4 endpoints. The latest Newman run of the Postman collection passed 14 of 15 assertions. The remaining assertion checks for `catalog_source: supabase` in the health response. Live discovery in the deployed frontend can use the equivalent Supabase scorer. The D5 Modal redeployment and passing Postman screenshots are pending. [Collection](postman_collection.json) · [Newman assertion results](evidence/ninerday-postman-run.json)
+The deployed API reports a loaded fitted artifact and a Supabase catalog. All 11 deployment checks passed, including all three ranking replays. The largest score difference from the original bundle was 2.22 × 10⁻¹⁶. A production Vercel discovery request returned three events with the response header `X-NinerDay-Ranker: modal`. The Postman collection passed all 15 assertions across five deployed requests in Newman.
+
+[Postman collection](postman_collection.json), [assertion results](evidence/ninerday-postman-run.json), [deployed parity results](evidence/d5-deployed-verification.json)
 
 ## Local setup
 

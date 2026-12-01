@@ -22,6 +22,7 @@ export default async function handler(req, res) {
       if (ranked.ok) {
         const result = await ranked.json();
         if (result.mode === "model" && Array.isArray(result.results)) {
+          res.setHeader("X-NinerDay-Ranker","modal");
           if(view!=="discover")return res.status(200).json(result);
           const ids=new Set(result.results.map(e=>e.event_id));
           const details=new Map(listing.results.map(e=>[e.event_id,e]));

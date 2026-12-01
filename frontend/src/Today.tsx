@@ -2,7 +2,7 @@ import {useState} from "react";
 import {ArrowRight, Bookmark, BusFront, CalendarDays, CarFront, ChevronRight, Compass, Map, Plus, Utensils} from "lucide-react";
 import {Availability} from "./Availability";
 import {CheckTime} from "./Widgets";
-import {core, clockLabel, type CampusState, type Course, type Tab} from "./companion";
+import {core, places, clockLabel, type CampusState, type Course, type Tab} from "./companion";
 import {formatET, midnightET, todayET, type CampusEvent} from "./api";
 import stops from "./transit-stops.json";
 import "./today.css";
@@ -27,6 +27,7 @@ export function useHomeCommute(){
 type Props={
   campus:CampusState; courses:Course[]; saved:CampusEvent[]; commute:ReturnType<typeof useHomeCommute>;
   open:(tab:Tab)=>void; openMap:(mode:string)=>void; openEvent:(event:CampusEvent)=>void;
+  openPlace:(id:string)=>void;
   schedule:(date:string,add:boolean)=>void;
 };
 const stopChoices=[...stops].sort((a,b)=>a.name.localeCompare(b.name));
@@ -60,7 +61,7 @@ function CommutePanel({campus,commute,openMap}:Pick<Props,"campus"|"commute"|"op
   </section>;
 }
 
-export function Today({campus,courses,saved,commute,open,openMap,openEvent,schedule}:Props){
+export function Today({campus,courses,saved,commute,open,openMap,openEvent,schedule,openPlace}:Props){
   const [offset,setOffset]=useState(0);
   const today=todayET(), date=core.addDays(today,offset), now=new Date();
   const currentTime=shortTime(now.toISOString());
@@ -74,6 +75,9 @@ export function Today({campus,courses,saved,commute,open,openMap,openEvent,sched
     .map(e=>({key:"e-"+e.event_id,title:e.title,place:e.location||"",time:shortTime(e.start_at),kind:"Saved event",action:()=>openEvent(e)}));
   const agenda=[...classes,...events].sort((a,b)=>a.time.localeCompare(b.time)||a.title.localeCompare(b.title));
   const next=agenda[0];
+  const nextCourse=classes.find(c=>c.key===next?.key);
+  const course=nextCourse&&courses.find(c=>"c-"+c.id===nextCourse.key);
+  const building=course&&places.find(p=>p.name===course.building);
   const heading=offset===0?"Today":offset===1?"Tomorrow":dayLabel(date,{weekday:"long"});
   return <div className="nd-home">
     <div className="nd-heading"><div><p>{dayLabel(date,{month:"long",year:"numeric"})}</p><h1>{heading}</h1></div><button className="nd-round" aria-label="Add a class to this day" onClick={()=>schedule(date,true)}><Plus size={24}/></button></div>
@@ -83,10 +87,10 @@ export function Today({campus,courses,saved,commute,open,openMap,openEvent,sched
       return <button key={d} data-planned={planned} aria-pressed={i===offset} aria-label={dayLabel(d,{weekday:"long",month:"long",day:"numeric"})+(planned?", plans scheduled":"")} onClick={()=>setOffset(i)}><small>{dayLabel(d,{weekday:"short"})}</small><b>{Number(d.slice(-2))}</b></button>;
     })}</div>
     <div className="nd-columns"><div className="nd-plan">
-      <section className="nd-next"><div className="nd-kicker"><CalendarDays size={16}/>{next?(next.kind==="In class"?"In progress":"Up next"):"My agenda"}</div>
+      <section className="nd-next"><div aria-hidden="true" className="nd-date-stamp"><small>{dayLabel(date,{month:"short"})}</small><b>{Number(date.slice(-2))}</b></div><div className="nd-kicker"><CalendarDays size={16}/>{next?(next.kind==="In class"?"In progress":"Up next"):"My agenda"}</div>
         <h2>{next?.title||(offset===0?"Your day is open":"Nothing planned")}</h2>
         <p>{next?[next.kind,clockLabel(next.time)+" ET",next.place].filter(Boolean).join(" · "):"Your classes and saved events appear here."}</p>
-        <div className="nd-actions">{next?<button onClick={next.action}>{next.kind==="Saved event"?"Event details":"View schedule"} <ArrowRight size={16}/></button>:<button onClick={()=>schedule(date,true)}><Plus size={16}/> Add a class</button>}</div>
+        <div className="nd-actions">{next?<button onClick={next.action}>{next.kind==="Saved event"?"Event details":"View schedule"} <ArrowRight size={16}/></button>:<button onClick={()=>schedule(date,true)}><Plus size={16}/> Add a class</button>}{building&&<button onClick={()=>openPlace(building.id)}><Map size={16}/> Locate class</button>}</div>
       </section>
       {agenda.length>1&&<section className="nd-later"><h2>Later {offset===0?"today":"that day"}</h2>{agenda.slice(1).map(row=><button key={row.key} onClick={row.action}><time>{clockLabel(row.time)}</time><span><b>{row.title}</b><small>{[row.kind,row.place].filter(Boolean).join(" · ")}</small></span><ChevronRight size={16}/></button>)}</section>}
       <section className="nd-tools" aria-label="Campus shortcuts">

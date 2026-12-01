@@ -32,3 +32,9 @@
 .nd-commute .feed-time {border-top:1px solid var(--rule);justify-content:space-between;font-size:11px;margin-bottom:-6px}
 .nd-later {margin-top:22px}.nd-later button {background:transparent;padding:13px 0;border:0;border-bottom:1px solid var(--rule);width:100%;text-align:left}.nd-later time {font-size:12px;font-weight:650;width:68px;flex:none}.nd-later button span {flex:1;min-width:0}.nd-later b,.nd-later small {display:block;overflow-wrap:anywhere}.nd-later small {color:var(--muted);margin-top:3px}
 @media(max-width:700px){.nd-columns {grid-template-columns:1fr;gap:0}.nd-week {margin:13px 0 16px;padding-bottom:12px}.nd-commute {padding:15px 17px}.nd-next {padding:20px}.nd-next h2 {margin-top:14px}.nd-actions {margin-top:13px}.nd-heading h1 {font-size:40px}}
+
+.nd-next {position:relative;background:linear-gradient(115deg,#123e32 30%,#275a41);border-bottom:4px solid #a8c588}
+.nd-date-stamp {float:right;display:grid;justify-items:center;min-width:51px;padding:6px 8px;margin:0 0 5px 10px;color:#edf5d9;border:1px solid #87a78e;border-radius:10px;font-variant-numeric:tabular-nums}
+.nd-date-stamp small {font-size:10px;font-weight:750;text-transform:uppercase;letter-spacing:.1em}.nd-date-stamp b {font-size:24px;line-height:1.1}
+.nd-actions {clear:both}.nd-tools button:nth-child(2) span {background:#f1e2ce;color:#754719}.nd-tools button:nth-child(3) span {background:#e6e2f0;color:#584075}.nd-tools button:nth-child(4) span {background:#dfeaf0;color:#29556b}
+@media(max-width:700px){.nd-week button[aria-pressed=true]{box-shadow:inset 0 -3px #a4c682}.nd-tools button {min-height:70px}.nd-commute .nd-switch button {min-height:44px}}
