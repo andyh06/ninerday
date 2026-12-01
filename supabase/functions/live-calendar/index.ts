@@ -120,7 +120,7 @@ Deno.serve(async req=>{
       if(!Object.keys(snapshot.sources).length)return json({error:"Calendar temporarily unavailable"},503);
       const savedById=new Map(snapshot.saved.map(e=>[e.id,e]));
       const history=saved_ids.map(id=>savedById.get(id)).filter(Boolean);
-      return json({...discover(snapshot.events,history,{view,until,seen_ids,as_of:startISO,interests,free_text,saved_ids,source,limit},free_food_only?(event)=>hasFreeFood(event.title,event.description):undefined),sources:snapshot.sources});
+      return json({...discover(snapshot.events,history,{view,until,seen_ids,as_of:startISO,interests,free_text,saved_ids,source,limit,collapse_cross_posts:true},free_food_only?(event)=>hasFreeFood(event.title,event.description):undefined),sources:snapshot.sources});
     }
     const snapshot=await rpc("d5_current_window",{starts_at:new Date(start).toISOString(),saved:[]});
     if(!Object.keys(snapshot.sources).length) return json({error:"Calendar temporarily unavailable"},503);

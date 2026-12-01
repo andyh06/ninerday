@@ -1,4 +1,5 @@
 // Inference only. Coefficients and IDF come from the checksum-verified sklearn bundle.
+import {identifyCrossPosts} from "./identifyCrossPosts.mjs";
 import fit from './weights.json' with {type:'json'};
 const fortnight=14*86400000;
 function vector(text){
@@ -30,11 +31,12 @@ export function discover(events,saved,input,include=()=>true){
     seen.add(key);pool.push(e);
     if(ms<start+fortnight)groups.set(group(e),(groups.get(group(e))||0)+1);
   }
-  const omitted=new Set([...(input.saved_ids||[]),...(input.seen_ids||[])]);
+  const omitted=new Set([...(input.view==="browse"?[]:input.saved_ids||[]),...(input.seen_ids||[])]);
+  const crossPosts=input.collapse_cross_posts?identifyCrossPosts(pool.filter(include)):new Map();
   const results=[];
   const terms=(input.free_text||'').trim().toLowerCase().split(/\s+/).filter(Boolean);
   for(const e of pool){
-    const ms=Date.parse(e.start_at);if(ms>=end||omitted.has(e.id)||!include(e))continue;
+    const ms=Date.parse(e.start_at);if(ms>=end||omitted.has(e.id)||crossPosts.has(e)||!include(e))continue;
     const ts=new Set(e.tags?.topics||[]),matches=[...ts].filter(t=>interests.has(t)).length;
     let score;
     if(input.view==='discover' && ms<start+fortnight){

@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from "react";
-import {ArrowLeft,ArrowUpRight,BookOpen,BedDouble,Building2,BusFront,CarFront,Check,ChevronRight,Utensils,GraduationCap,Layers,LocateFixed,MapPin,Minus,Pin,Plus,Printer,Route,Search,X} from "lucide-react";
+import {ArrowLeft,ArrowUpRight,BookOpen,BedDouble,Building2,BusFront,CarFront,CalendarDays,Check,ChevronRight,Utensils,GraduationCap,Layers,LocateFixed,MapPin,Minus,Pin,Plus,Printer,Route,Search,X} from "lucide-react";
 import iconArt from "./map-icons.json";
 import {places,routes,type Bus,type CampusState,type Place} from "./companion";
 import {buildingCalendar,calendarUrl,locationSearch,roomCalendars} from "./roomCalendars";
@@ -92,7 +92,7 @@ export function CampusMapView({favorites,campus,initialMode,initialCategory,sele
  return <section className="map-screen" aria-label="Campus map">
    <div className="map-canvas" ref={el} aria-label="Interactive campus map"/>
    <div className="map-toolbar"><button className="map-round" aria-label="Exit map" onClick={close}><ArrowLeft/></button><div className="map-search"><Search size={18}/><input aria-label="Find a place" placeholder="Search campus" type="search" value={q} onChange={e=>{setQ(e.target.value);setPanel(e.target.value?"Search":null)}}/></div><button className="map-round" aria-label="Map layers" aria-expanded={panel==="Layers"} onClick={()=>show("Layers")}><Layers/></button></div>
-   <div className="map-quick">{["Transit","Parking","Places","Calendars"].map(name=><button className={panel===name?"on":""} key={name} onClick={()=>show(name)}>{name==="Transit"?<BusFront/>:name==="Parking"?<CarFront/>:<MapPin/>}{name}</button>)}</div>
+   <div className="map-quick">{["Transit","Parking","Places","Calendars"].map(name=><button className={panel===name?"on":""} key={name} onClick={()=>show(name)}>{name==="Transit"?<BusFront/>:name==="Parking"?<CarFront/>:name==="Calendars"?<CalendarDays/>:<MapPin/>}{name}</button>)}</div>
    <div className="map-tools"><button aria-label="Zoom in" onClick={()=>map.current?.zoomIn()}><Plus/></button><button aria-label="Zoom out" onClick={()=>map.current?.zoomOut()}><Minus/></button><button aria-label="My location" onClick={locate}><LocateFixed/></button></div>
    {(message||tileError)&&<div role="status" className="map-msg">{message||"Street tiles unavailable. Campus layers are still visible."}</div>}
    {(panel||current||bus)&&<div className="map-sheet"><div className="sheet-head"><h2>{panel==="Search"?"Search results":panel==="Layers"?"Map layers":panel==="Transit"?"Niner Transit":panel==="Parking"?"Parking decks":panel==="Places"?"Campus places":panel==="Calendars"?"Building calendars":current?.name||bus?.route}</h2><button aria-label="Close map panel" onClick={()=>{setPanel(null);setQ("");choose("");setVehicle("")}}><X size={18}/></button></div>

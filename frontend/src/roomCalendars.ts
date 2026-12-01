@@ -10,7 +10,7 @@ export const roomCalendars = [
  ["Center City Building",621310],
  ["College of Education Building",621311],
  ["College of Health and Human Services",621312,"building-0063"],
- ["College of Health and Human Services (additional rooms)",641587],
+ ["College of Health and Human Services (second public search)",641587],
  ["Colvard Building",621313,"building-0032"],
  ["Cone University Center",621314,"building-0005"],
  ["Denny Building",621315,"denny"],

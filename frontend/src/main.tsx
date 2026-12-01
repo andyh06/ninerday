@@ -56,7 +56,7 @@ const resources = [
   ["Parking", "Deck availability", "https://parkingavailability.charlotte.edu/", Car],
   ["Dining", "Dining hall and café hours", "https://dineoncampus.com/unccharlotte/hours-of-operation", Utensils],
   ["Atkins Library", "Library hours", "https://library.charlotte.edu/visit-study/hours", BookOpen],
-  ["University Recreation", "Gym and pool hours", "https://urec.charlotte.edu/hours", Dumbbell],
+  ["University Recreation", "Gym and pool hours", "https://urec.charlotte.edu/home/facilities-hours", Dumbbell],
 ] as const;
 type Search =
   | { state: "loading" }
@@ -430,7 +430,7 @@ function App() {
         {((tab === "Events") || tab === "Saved") && (
           <section
             className="results"
-            aria-label={tab === "Saved" ? "Saved events" : "Ranked events"}
+            aria-label={tab === "Saved" ? "Saved events" : view==="browse" ? "Upcoming events" : "Ranked events"}
           >
             <div className="section-line">
               <h2>
@@ -463,7 +463,7 @@ function App() {
               <div className="state">
                 {tab === "Saved"
                   ? "Save an event to find it here."
-                  : "No events match these filters."}
+                  : filters.free_food_only?"No matching events advertise free food.":"No events match these filters."}
                 <Button
                   variant="outline"
                   onClick={() =>
