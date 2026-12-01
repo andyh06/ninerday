@@ -52,7 +52,14 @@ import {downloadCalendar} from "./eventCalendar";
 import {useFavoritePlaces} from "./userPlaces";
 import {hasFreeFood} from "./eventPerks";
 const tabs:Tab[]=["Today","Map","Events","Dining","Schedule","Saved","About"];
+function todaySection() {
+  return /^#today-(calendar|campus|commute)$/.test(location.hash) ? location.hash.slice(1) : "";
+}
 function currentTab():Tab{return tabs.find(t=>t.toLowerCase()===location.hash.slice(1))||(location.hash==="#campus"?"Events":"Today")}
+function scrollToTodaySection() {
+  const id=todaySection();
+  if(id)document.getElementById(id)?.scrollIntoView({block:"start"});
+}
 const resources = [
   ["Campus map", "Buildings and walking directions", "https://maps.charlotte.edu/", CampusMap],
   ["Niner Transit", "Bus routes and tracking", "https://pats.charlotte.edu/transportation/on-campus-transportation/niner-transit-bus-service/", Bus],
@@ -226,7 +233,17 @@ function App() {
   const [tab, switchTab] = useState<Tab>(currentTab);
   const mapReturn=useRef<Tab>("Today");
   function setTab(t:Tab){if(t==="Map"&&tab!=="Map")mapReturn.current=tab;switchTab(t);location.hash=t.toLowerCase();setNotice("");window.scrollTo({top:0})}
-  useEffect(()=>{const sync=()=>{switchTab(currentTab());window.scrollTo({top:0})};window.addEventListener("hashchange",sync);return()=>window.removeEventListener("hashchange",sync)},[]);
+  useEffect(()=>{
+    const sync=()=>{
+      switchTab(currentTab());
+      if(todaySection())scrollToTodaySection();
+      else window.scrollTo({top:0});
+    };
+    window.addEventListener("hashchange",sync);
+    return()=>window.removeEventListener("hashchange",sync);
+  },[]);
+  useEffect(()=>{if(tab==="Today")scrollToTodaySection()},[tab]);
+  const [todayDate,setTodayDate]=useState(todayET);
   const [source,setSource]=useState("All sources");
   const [mapMode,setMapMode]=useState("Places"),[category,setCategory]=useState("All"),[place,choose]=useState("");
   const [stop,setStop]=useState("7514"),commute=useHomeCommute();
@@ -272,6 +289,7 @@ function App() {
   function selectView(v:"browse"|"discover"){setView(v);try{localStorage.setItem("ninerday.discovery.view",v)}catch{}}
   function resetDeck(){setReviewed([]);setPreviousPages([]);setBatch([])}
   const [editor, setEditor] = useState(false);
+  const [showInterests,setShowInterests]=useState(false);
   const [saved, setSaved] = useState(readSaved);
   const savedRef = useRef(saved);
   const [notice, setNotice] = useState("");
@@ -358,9 +376,11 @@ function App() {
       className={tab === name ? "active" : ""}
       aria-current={tab === name ? "page" : undefined}
       onClick={() => {
+        if(tab===name){
+          if(name!=="Map")setTab(name);
+          return;
+        }
         openTab(name);
-        setNotice("");
-        window.scrollTo({ top: 0 });
       }}
     >
       <Icon size={19} />
@@ -382,7 +402,7 @@ function App() {
         </div>
       </header>
       <main data-page={tab.toLowerCase()}>
-        {tab==="Today"&&<Today favorites={favorites} occupancy={occupancy} discoverEvents={()=>{resetDeck();setFilters(initial);setSource("All sources");setKeyword("");setEventQuery("");setRankedList(false);selectView("discover");openTab("Events")}} findEvents={findEvents} openPlace={openPlace} campus={campus} courses={courses} saved={saved} commute={commute} schedule={showSchedule} openMap={openCommute} openEvent={setDetail}/>}
+        {tab==="Today"&&<Today date={todayDate} setDate={setTodayDate} favorites={favorites} occupancy={occupancy} discoverEvents={()=>{resetDeck();setFilters(initial);setSource("All sources");setKeyword("");setEventQuery("");setRankedList(false);selectView("discover");openTab("Events")}} findEvents={findEvents} openPlace={openPlace} campus={campus} courses={courses} saved={saved} commute={commute} schedule={showSchedule} openMap={openCommute} openEvent={setDetail}/>}
         {tab==="Schedule"&&<Schedule initialDay={scheduleDay} adding={addingClass} courses={courses} update={updateCourses} onMap={openPlace}/>}
         {tab==="Dining"&&<Dining favorites={favorites} occupancy={occupancy} campus={campus} openPlace={openPlace}/>}
         {tab==="Map"&&<CampusMapView favorites={favorites} campus={campus} initialMode={mapMode} initialCategory={category} selected={place} choose={choose} stop={stop} setStop={setStop} close={()=>setTab(mapReturn.current)}/>}
@@ -425,7 +445,10 @@ function App() {
                 <Button variant="outline" onClick={() => setEditor(true)}><SlidersHorizontal size={16}/> Filters</Button>
               </div>
               {filters.through&&<p className="event-window">{filters.date===filters.through?"Showing "+formatET(filters.through+"T12:00:00Z",{weekday:"long",month:"short",day:"numeric"}):"Showing your selected dates"} <button onClick={()=>{resetDeck();setFilters({...filters,date:"",through:""})}}>Clear dates</button></p>}
-              {!eventQuery&&<div className="chips topic-scroll" aria-label="Event interests">
+              {!eventQuery&&<div className="event-interest-section">
+                <button className="event-interest-toggle" type="button" aria-expanded={showInterests} aria-controls="event-interests"
+                  onClick={()=>setShowInterests(!showInterests)}>Interests{filters.interests.length>0?" ("+filters.interests.length+")":""}</button>
+                <div id="event-interests" className="chips topic-scroll" aria-label="Event interests" data-expanded={showInterests}>
                 {topics.map((t) => {
                   const on = filters.interests.includes(t);
                   return (
@@ -444,7 +467,7 @@ function App() {
                     </button>
                   );
                 })}
-              </div>}
+              </div></div>}
             </section>
         )}
         {((tab === "Events") || tab === "Saved") && (

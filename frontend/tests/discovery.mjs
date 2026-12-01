@@ -94,6 +94,18 @@ try {
     await page.getByRole("heading",{name:"Today",exact:true}).waitFor();
     await page.getByText("321 inside",{exact:true}).waitFor();
     await page.getByRole("button",{name:"Find an event with AI"}).waitFor();
+    await page.getByRole("link",{name:"Campus now",exact:true}).click();
+    await page.waitForURL("**/#today-campus");
+    await page.getByRole("link",{name:"Calendar",exact:true}).click();
+    await page.waitForURL("**/#today-calendar");
+    if(width<=680){
+      const bookmark=page.getByRole("button",{name:"Add NinerDay to your Home Screen"});
+      await bookmark.click();
+      await page.getByText(/choose Add to Home screen/).waitFor();
+      await page.getByRole("button",{name:"Dismiss bookmark prompt"}).click();
+      await page.reload();
+      assert.equal(await bookmark.count(),0);
+    }
     const agendaStrip=page.getByRole("group",{name:"Choose an agenda day"});
     const initialDays=await agendaStrip.getByRole("button").allTextContents();
     await page.getByRole("button",{name:"Next week",exact:true}).click();
@@ -141,7 +153,13 @@ try {
     await page.getByRole("button",{name:"Transit",exact:true}).click();
     await page.getByText("3 min",{exact:true}).waitFor();
     const bounds=await page.locator(".map-canvas").boundingBox();
-    assert.equal(bounds.width,width);assert.equal(bounds.height,844);
+    assert.equal(bounds.width,width);
+    assert.equal(bounds.height,width<=840?787:775);
+    const navigation=page.getByRole("navigation",{name:width<=840?"Mobile navigation":"Main",exact:true});
+    const mapTab=navigation.getByRole("button",{name:"Map",exact:true});
+    assert.equal(await mapTab.getAttribute("aria-current"),"page");
+    await mapTab.click();
+    await page.getByRole("heading",{name:"Niner Transit",exact:true}).waitFor();
     await page.getByRole("button",{name:"Map layers"}).click();
     const diningLayer=page.getByRole("button",{name:"Dining & cafés"});await diningLayer.click();
     assert.equal(await diningLayer.getAttribute("aria-pressed"),"true");
@@ -161,12 +179,14 @@ try {
     await page.getByText("Fixture meal").waitFor();
     await page.getByRole("button",{name:"Schedule",exact:true}).click();
     await page.getByRole("button",{name:"Add class"}).click();
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await page.getByLabel("Course name").fill("ITSC 2214");
     await page.getByLabel("Building",{exact:true}).fill("Colvard");
     await page.getByLabel("Room",{exact:true}).fill("2300");
     await page.getByRole("button",{name:"Save class"}).click();
     await page.getByText("ITSC 2214",{exact:true}).first().waitFor();
     await page.getByRole("button",{name:"Today",exact:true}).click();
+    await page.getByRole("group",{name:"Choose an agenda day"}).getByRole("button").first().click();
     await page.getByRole("button",{name:"Find events today"}).click();
     await page.getByText("Finding events…").waitFor();
     const pending = await firstRequest;
@@ -243,6 +263,7 @@ try {
     assert.equal(last.free_text, "coding");
     assert.equal(last.as_of, "2099-01-01T05:00:00.000Z");
     assert.deepEqual(last.saved_ids, []);
+    if(width<=680)await page.getByRole("button",{name:"Interests",exact:true}).click();
     for (const [failure, message] of [
       ["invalid", "Check your date"],
       ["unavailable", "temporarily unavailable"],

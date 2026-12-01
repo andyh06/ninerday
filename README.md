@@ -20,7 +20,7 @@ The **Free food** badge comes from a set of text rules applied to the event titl
 
 ## Campus data
 
-Dine On Campus publishes dining and Library Café hours. Live dining counts come from the public Safe Space displays for SoVi and Social 704. Dine On Campus blocked the server request for hours during verification, so dining and Library Café hours open at the official source. Atkins Library building hours come from Atkins. Residence hall pins use the official [campus housing layer](https://maps.charlotte.edu/prodgis/3). Public building calendars are available from the Map calendar directory and matching pins, including the Student Union and Cone. The Atkins card shows the building headcount from the [Atkins occupancy feed](https://atkinsapi.charlotte.edu/occupancy/get/). The app refreshes the reading every minute while visible and uses the provider’s open/closed flag. Bus positions and predictions come from Passio, and parking availability comes from UNC Charlotte. The app distinguishes reported data and links to provider pages.
+Dine On Campus publishes dining and Library Café hours. Live dining counts come from the public Safe Space displays for SoVi and Social 704. Dining and Library Café hours open at the official source. The SoVi and Social 704 menu buttons show the in-app menu when the provider responds. When the menu request fails, the app offers retry and links to the official hall page. Atkins Library building hours come from Atkins. Residence hall pins use the official [campus housing layer](https://maps.charlotte.edu/prodgis/3). Public building calendars are available from the Map calendar directory and matching pins, including the Student Union and Cone. The Atkins card shows the building headcount from the [Atkins occupancy feed](https://atkinsapi.charlotte.edu/occupancy/get/). The app refreshes the reading every minute while visible and uses the provider’s open/closed flag. Bus positions and predictions come from Passio, and parking availability comes from UNC Charlotte. The app distinguishes reported data and links to provider pages.
 
 ## Run locally
 
@@ -32,7 +32,7 @@ npm ci
 npm run dev
 ```
 
-See [development and deployment](docs/development.md) for environment variable names, Supabase setup and API checks. The [Postman collection](postman_collection.json) exercises the deployed API. [D5 deployed parity results](evidence/d5-deployed-verification.json) document the three ranking replays.
+See [development and deployment](docs/development.md) for environment variable names, Supabase setup and API checks. The [Postman collection](postman_collection.json) exercises the deployed API. The [latest Newman run](evidence/ninerday-postman-run.json) passed all 15 assertions. [D5 deployed parity results](evidence/d5-deployed-verification.json) document the three ranking replays.
 
 DTSC 3602, Group 13.
 

@@ -1,7 +1,7 @@
 import {Availability} from "./Availability";
 import {Menu} from "./Menu";
-import {useEffect,useState} from "react";
-import {ArrowRight,ArrowUpRight,MapPin,Pin,RefreshCw} from "lucide-react";
+import {useEffect,useRef,useState} from "react";
+import {ArrowRight,ArrowUpRight,MapPin,Pin,RefreshCw,X} from "lucide-react";
 import {type CampusState,type Story,places} from "./companion";
 import type {FavoritePlaces} from "./userPlaces";
 import {formatET} from "./api";
@@ -24,10 +24,10 @@ export function Parking({campus}:{campus:CampusState}){
 const diningSite="https://dineoncampus.com/unccharlotte";
 const diningHours=diningSite+"/hours-of-operation";
 const halls=[
- {id:"sovi",name:"SoVi",location:"South Village Crossing",slug:"sovi",occupancy:"15da3cfa"},
- {id:"207",name:"Social 704",location:"Popp Martin Student Union",slug:"social-704",occupancy:"7a9c0a24"},
+ {id:"sovi",name:"SoVi",location:"South Village Crossing"},
+ {id:"207",name:"Social 704",location:"Popp Martin Student Union"},
 ] as const;
-const occupancyLink=(id:string)=>"https://app.safespace.io/api/display/live-occupancy/"+id+"?view=iconlabel";
+
 
 export function useDiningOccupancy(active:boolean){
  const [data,setData]=useState<Record<string,{count:number;capacity:number;checked:string}|null>|null>(null);
@@ -65,11 +65,12 @@ function OccupancyRing({fraction,label}:{fraction:number|null;label:string}){
 }
 
 export function CampusSnapshot({campus,occupancy}:{campus:CampusState;occupancy:Occupancy}){
+ const [menu,setMenu]=useState<(typeof halls)[number]|null>(null);
  const library=campus.value?.feeds.library;
  const reading=campus.value?.feeds.libraryOccupancy;
  const count=reading?.ok&&reading.data.isOpen?reading.data.count:null;
  const crowd=count!==null?count.toLocaleString("en-US")+" inside":reading?.ok?"Closed":campus.libraryOccupancyLoading?"Checking…":"Count unavailable";
- return <section className="nd-snapshot" aria-labelledby="snapshot-title">
+ return <section className="nd-snapshot" id="today-campus" tabIndex={-1} aria-labelledby="snapshot-title">
    <h2 id="snapshot-title">Campus now</h2>
    <div className="nd-snapshot-grid">
     <article className="campus-reading campus-reading-library">
@@ -85,11 +86,23 @@ export function CampusSnapshot({campus,occupancy}:{campus:CampusState;occupancy:
       return <article className="campus-reading" key={hall.id}>
         <OccupancyRing fraction={current&&current.capacity>0?current.count/current.capacity:null} label={current?hall.name+" occupancy":status}/>
         <h3>{hall.name}</h3><small>{status}</small>
-        <a href={occupancyLink(hall.occupancy)} target="_blank" rel="noreferrer" aria-label={hall.name+" live occupancy"}>Live count <ArrowUpRight size={13}/></a>
+        <button className="snapshot-menu" onClick={()=>setMenu(hall)} aria-label={hall.name+" menu"}>Menu <ArrowRight size={13}/></button>
       </article>;
     })}
    </div>
+   {menu&&<CampusMenu hall={menu} close={()=>setMenu(null)}/>}
  </section>;
+}
+function CampusMenu({hall,close}:{hall:(typeof halls)[number];close:()=>void}){
+ const ref=useRef<HTMLDialogElement>(null);
+ useEffect(()=>{ref.current?.showModal()},[]);
+ return <dialog ref={ref} className="campus-menu" onClose={close} aria-labelledby="campus-menu-title">
+   <div className="dialog-head">
+     <h2 id="campus-menu-title">{hall.name} menu</h2>
+     <button className="hall-pin" onClick={()=>ref.current?.close()} aria-label="Close menu"><X size={18}/></button>
+   </div>
+   <Menu hall={hall.id}/>
+ </dialog>;
 }
 export function Facilities({campus}:{campus:CampusState}){
  const feed=campus.value?.feeds.recreation;
@@ -105,10 +118,10 @@ export function Dining({campus,openPlace,occupancy,favorites}:{campus:CampusStat
     return <article className="dining-hall" key={hall.id}>
       <div className="dining-hall-head"><div><h2>{hall.name}</h2><p>{hall.location}</p></div>
       <button className="hall-pin" aria-label={pinned?"Unpin "+hall.name:"Pin "+hall.name} aria-pressed={pinned} onClick={()=>favorites.toggle(hall.id)}><Pin size={18}/></button></div>
-      <a className="hall-reading" href={occupancyLink(hall.occupancy)} target="_blank" rel="noreferrer" aria-label={hall.name+" live occupancy"}>
+      <div className="hall-reading">
         <OccupancyRing fraction={current&&current.capacity>0?current.count/current.capacity:null} label="Occupancy"/>
-        <span><strong>{current?current.count.toLocaleString("en-US")+" inside":occupancy?"Count unavailable":"Checking live count…"}</strong>{current&&<small>Capacity {current.capacity.toLocaleString("en-US")}</small>}</span><ArrowUpRight size={16}/>
-      </a>
+        <span><strong>{current?current.count.toLocaleString("en-US")+" inside":occupancy?"Count unavailable":"Checking live count…"}</strong>{current&&<small>Capacity {current.capacity.toLocaleString("en-US")}</small>}</span>
+      </div>
       <div className="hall-actions"><button aria-expanded={menu===hall.id} onClick={()=>setMenu(menu===hall.id?"":hall.id)}>Today’s menu <ArrowRight size={15}/></button>
       <button onClick={()=>openPlace(hall.id)}>View on map <MapPin size={15}/></button></div>
       {menu===hall.id&&<Menu key={menu} hall={menu}/>}
