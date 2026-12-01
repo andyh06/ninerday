@@ -1,0 +1,102 @@
+{
+  "runner": "Newman",
+  "started": 1796084690061,
+  "completed": 1796084692598,
+  "requests": [
+    {
+      "name": "Health",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "200 OK",
+          "passed": true
+        },
+        {
+          "name": "Fitted artifact loaded",
+          "passed": true
+        },
+        {
+          "name": "Correct artifact",
+          "passed": true
+        },
+        {
+          "name": "Exact sklearn version",
+          "passed": true
+        },
+        {
+          "name": "Supabase catalog selected",
+          "passed": false
+        }
+      ]
+    },
+    {
+      "name": "Pipeline information",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "200 OK",
+          "passed": true
+        },
+        {
+          "name": "Required metadata",
+          "passed": true
+        },
+        {
+          "name": "Custom transformer in real pipeline",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Valid recommendations 200",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "200 OK",
+          "passed": true
+        },
+        {
+          "name": "Ten results",
+          "passed": true
+        },
+        {
+          "name": "Finite bounded descending scores",
+          "passed": true
+        },
+        {
+          "name": "Matches local event order",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Invalid limit 422",
+      "status": 422,
+      "assertions": [
+        {
+          "name": "422 validation error",
+          "passed": true
+        },
+        {
+          "name": "Points to limit",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Invalid interest 422",
+      "status": 422,
+      "assertions": [
+        {
+          "name": "422 validation error",
+          "passed": true
+        }
+      ]
+    }
+  ],
+  "counts": {
+    "total": 15,
+    "pending": 0,
+    "failed": 1
+  }
+}
