@@ -38,7 +38,8 @@ import "./style.css";
 import {CampusMapView} from "./CampusMap";
 import {SwipeDeck} from "./SwipeDeck";
 import {Schedule} from "./Schedule";
-import {Home,Dining,Facilities,Parking,Arrivals,CheckTime,News} from "./Widgets";
+import {Today, useHomeCommute} from "./Today";
+import {Dining,Facilities,Parking,Arrivals,CheckTime,News} from "./Widgets";
 import {readCourses,storeCourses,useCampus,type Tab,type Course} from "./companion";
 import "./companion.css";
 import "./discovery.css";
@@ -215,7 +216,11 @@ function App() {
   useEffect(()=>{const sync=()=>{switchTab(currentTab());window.scrollTo({top:0})};window.addEventListener("hashchange",sync);return()=>window.removeEventListener("hashchange",sync)},[]);
   const [section,setSection]=useState("Events"),[source,setSource]=useState("All sources");
   const [mapMode,setMapMode]=useState("Places"),[category,setCategory]=useState("All"),[place,choose]=useState("");
-  const [stop,setStop]=useState("7514"),campus=useCampus(stop);
+  const [stop,setStop]=useState("7514"),commute=useHomeCommute();
+  const campus=useCampus(tab==="Today"&&commute.stop?commute.stop:stop);
+  const [scheduleDay,setScheduleDay]=useState("");
+  const [addingClass,setAddingClass]=useState(false);
+  function showSchedule(date:string,add:boolean){setScheduleDay(date);setAddingClass(add);setTab("Schedule")}
   const [courses,setCourses]=useState(readCourses);
   const [detail,setDetail]=useState<CampusEvent|null>(null);
   const detailRef=useRef<HTMLDialogElement>(null);
@@ -224,7 +229,7 @@ function App() {
   function updateCourses(c:Course[]){setCourses(c);try{storeCourses(c)}catch{setNotice("Changes kept for this visit. Browser storage is unavailable.")}}
   function openMap(mode:string){setMapMode(["Transit","Parking"].includes(mode)?mode:"Places");setCategory(mode==="Transit"?"Bus stops":mode==="Parking"?"Parking":["Study spaces","Classrooms"].includes(mode)?mode:"All");choose("");setTab("Map")}
   function openPlace(id:string){setCategory("All");setMapMode("Places");choose(id);setTab("Map")}
-  function openTab(t:Tab){if(t==="Map"){openMap("Places");return}if(t==="Campus")setSection("Events");setTab(t)}
+  function openTab(t:Tab){if(t==="Schedule"){setScheduleDay("");setAddingClass(false)}if(t==="Map"){openMap("Places");return}if(t==="Campus")setSection("Events");setTab(t)}
   const busFeed=campus.value?.feeds.buses;
   const [filters, setFilters] = useState<Filters>(initial);
   const [view,setView]=useState<"discover"|"browse">(()=>{try{return localStorage.getItem("ninerday.discovery.view")==="browse"?"browse":"discover"}catch{return "discover"}});
@@ -239,7 +244,10 @@ function App() {
   const [notice, setNotice] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [search, setSearch] = useState<Search>({ state: "loading" });
+  const [discovering,enableDiscovery]=useState(tab==="Campus"&&section==="Events");
+  useEffect(()=>{if(tab==="Campus"&&section==="Events")enableDiscovery(true)},[tab,section]);
   useEffect(() => {
+    if(!discovering)return;
     let current = true;
     const controller = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), 45000);
@@ -270,7 +278,7 @@ function App() {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [filters, attempt, source, view, batch]);
+  }, [discovering, filters, attempt, source, view, batch]);
   function toggle(event: CampusEvent) {
     const exists = saved.some((e) => e.event_id === event.event_id);
     if (!exists && saved.length >= 50) {
@@ -340,8 +348,8 @@ function App() {
         </div>
       </header>
       <main>
-        {tab==="Today"&&<Home campus={campus} courses={courses} events={search.state==="ready"?search.events:[]} eventStatus={search.state} open={openTab} openMap={openMap} openFacilities={()=>{setSection("Facilities");setTab("Campus")}} openEvent={setDetail}/>}
-        {tab==="Schedule"&&<Schedule courses={courses} update={updateCourses} onMap={openPlace}/>}
+        {tab==="Today"&&<Today campus={campus} courses={courses} saved={saved} commute={commute} schedule={showSchedule} open={openTab} openMap={mode=>{if(mode==="Transit"&&commute.stop)setStop(commute.stop);openMap(mode)}} openEvent={setDetail}/>}
+        {tab==="Schedule"&&<Schedule initialDay={scheduleDay} adding={addingClass} courses={courses} update={updateCourses} onMap={openPlace}/>}
         {tab==="Dining"&&<Dining campus={campus} openPlace={openPlace}/>}
         {tab==="Map"&&<CampusMapView campus={campus} initialMode={mapMode} initialCategory={category} selected={place} choose={choose} stop={stop} setStop={setStop} close={()=>setTab(mapReturn.current)}/>}
         {tab==="Campus"&&<><h1 className="page-title">Campus</h1><div className="seg">{["Events","Updates","Facilities","Resources"].map(name=><button key={name} aria-pressed={section===name} onClick={()=>setSection(name)}>{name}</button>)}</div>

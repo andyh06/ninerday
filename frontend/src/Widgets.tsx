@@ -1,10 +1,9 @@
 import {Availability} from "./Availability";
 import {Menu} from "./Menu";
 import {useState} from "react";
-import {ArrowRight,BusFront,CarFront,LibraryBig,Coffee,Utensils,BookOpen,MapPin,CalendarDays,RefreshCw} from "lucide-react";
-import {type CampusState,type Course,type Tab,type Story,core,places,clockLabel} from "./companion";
-import {formatET,type CampusEvent} from "./api";
-import {Button} from "./components/ui/button";
+import {ArrowRight,Coffee,MapPin,RefreshCw} from "lucide-react";
+import {type CampusState,type Story,places} from "./companion";
+import {formatET} from "./api";
 
 export function CheckTime({campus}:{campus:CampusState}){
  return <div className="feed-time"><span>{campus.value?"Checked "+formatET(campus.value.checked,{hour:"numeric",minute:"2-digit",timeZoneName:"short"}):campus.failed?"Campus feeds unavailable":"Checking campus feeds…"}</span><button onClick={campus.retry} aria-label="Refresh campus feeds"><RefreshCw size={15}/></button></div>
@@ -35,25 +34,4 @@ export function Dining({campus,openPlace}:{campus:CampusState,openPlace:(id:stri
  <h2>Library Café</h2><div className="selection"><Coffee size={21}/><div><strong>{f?.cafe.ok?f.cafe.data.label:pending(campus)}</strong><small>Today’s published hours · Atkins Library</small></div></div>
  {f?.closures?.ok&&<details><summary>Dining hall closures this academic year</summary><ul className="readings">{f.closures.data.map(r=><li key={r.dates}><span>{r.reason}</span><strong>{r.dates}</strong></li>)}</ul></details>}
  <details><summary>More dining locations</summary><div className="place-list">{places.filter(p=>p.category==="Dining"&&p.id!=="sovi"&&p.id!=="207").map(p=><button key={p.id} onClick={()=>openPlace(p.id)}>{p.name} <MapPin size={15}/></button>)}</div></details></>:<News items={f?.diningNews.ok?f.diningNews.data:undefined}/>}</>;
-}
-type HomeProps={campus:CampusState,courses:Course[],events:CampusEvent[],eventStatus:string,open:(tab:Tab)=>void,openMap:(mode:string)=>void,openFacilities:()=>void,openEvent:(e:CampusEvent)=>void};
-export function Home({campus,courses,events,eventStatus,open,openMap,openFacilities,openEvent}:HomeProps){
- const f=campus.value?.feeds, next=core.nextClass(courses);
- const first=events.find(e=>e.image_url)||events[0];
- const decks=f?.parking.ok?f.parking.data:[];
- const deck=decks.find(d=>d.name==="Union Deck"&&d.percent!==null)||decks.find(d=>d.name.toLowerCase().includes("union")&&d.percent!==null)||decks.find(d=>d.percent!==null);
- const arrivals=f?.arrivals.ok?f.arrivals.data:undefined;
- const diningBulletin=f?.diningNews.ok?f.diningNews.data[0]:undefined;
- const widgets=[
-  {name:"Niner Transit",icon:BusFront,value:arrivals?.rows[0]?.eta|| (f?.buses.ok?f.buses.data.length+" buses reporting":pending(campus)),detail:arrivals?.rows[0]?arrivals.rows[0].route+" · "+arrivals.stop:"Routes and stop arrivals",action:()=>openMap("Transit")},
-  {name:"Parking",icon:CarFront,value:deck?deck.percent+"% available":pending(campus),detail:deck?.name||"Deck availability",action:()=>openMap("Parking")},
-  {name:"Atkins Library",icon:LibraryBig,value:f?.library.ok?f.library.data.label:pending(campus),detail:"Today’s building hours",action:openFacilities},
-  {name:"Dining",icon:Coffee,value:f?.cafe.ok?f.cafe.data.label:diningBulletin?.title||pending(campus),detail:f?.cafe.ok?"Library Café hours today":diningBulletin?"Dining Services · "+formatET(diningBulletin.date,{month:"short",day:"numeric"}):"Dining Services",action:()=>open("Dining")}
- ];
- return <><div className="day-intro"><span className="eyebrow">{formatET(new Date().toISOString(),{weekday:"long",month:"long",day:"numeric"})}</span><h1 className="page-title">Today on campus</h1></div>
- <div className="home-grid"><section className="next-class"><span><CalendarDays size={16}/> Up next</span><h2>{next?next.name:"Your next class"}</h2><p>{next?(next.inProgress?"In progress":formatET(next.date+"T12:00:00Z",{weekday:"short",month:"short",day:"numeric"})+" · "+clockLabel(next.start))+" · "+next.building+" "+next.room:courses.length?"No classes in the next two weeks.":"Add your classes to see what’s next."}</p><button onClick={()=>open("Schedule")}>{next||courses.length?"View schedule":"Add a class"} <ArrowRight size={16}/></button></section>
- <section className="home-highlight"><span className="eyebrow">Campus highlight</span>{first?<button onClick={()=>openEvent(first)}>{first.image_url&&<img src={first.image_url} alt="" onError={e=>{e.currentTarget.hidden=true}}/>}<div><small>{formatET(first.start_at,{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}</small><strong>{first.title}</strong></div><ArrowRight size={17}/></button>:<p>{eventStatus==="loading"?"Finding events…":eventStatus==="error"?"Campus events unavailable.":"No upcoming events in this window."}</p>}</section></div>
- <div className="section-line status-title"><h2>Campus right now</h2><CheckTime campus={campus}/></div>
- <div className="widget-grid">{widgets.map(w=><button className="live-widget" key={w.name} onClick={w.action}><span><w.icon size={20}/>{w.name}</span>{w.name==="Parking"?<Availability percent={deck?.percent??null}/>:<strong>{w.value}</strong>}<small>{w.detail}</small></button>)}</div>
- <div className="shortcuts"><Button variant="outline" onClick={()=>openMap("Study spaces")}><BookOpen size={16}/> Find a study space</Button><Button variant="outline" onClick={()=>openMap("Classrooms")}><MapPin size={16}/> Find a classroom</Button><Button variant="outline" onClick={()=>open("Campus")}><CalendarDays size={16}/> Browse campus events</Button></div></>;
 }

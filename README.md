@@ -4,11 +4,35 @@ An unofficial UNC Charlotte student companion from DTSC 3602, Group 13. Browse u
 
 [NinerDay](https://ninerday.vercel.app), [Modal API](https://n-a-testing--charlotte-events-d4-api.us-east.modal.run), [API docs](https://n-a-testing--charlotte-events-d4-api.us-east.modal.run/docs)
 
+## How NinerDay finds events
+
+Open **Campus → Events → Swipe** to get a ranked deck. Choose interests, describe what you feel like doing, or swipe right to save an event. A save removes that event from future suggestions and includes its ID in the next search. Swipe left skips a card for the current discovery session.
+
+For example, a student who selects *technology*, types *robotics*, and saves a coding workshop gives the model three clues. It compares each candidate’s topics with the selected and saved topics, then compares its title and description with the student’s combined preference text. A robotics meetup can move higher when those signals align. The model combines them with timing and event metadata, so one matching word never guarantees first place.
+
+| Fitted pipeline step | What it does during a search |
+| --- | --- |
+| `EventProfileFeatures` | Builds 12 numbers for each student–event pair. They capture topic overlap, similarity to saved topics, TF-IDF text similarity, days ahead, description length, topic count, repeated-title group size, free food, free admission, UTC hour and weekday. Topic overlap contributes both a count and a yes/no indicator. |
+| `StandardScaler` | Centers and scales those numbers using the means and scales stored with the model. |
+| `LogisticRegression` | Combines the scaled features with fitted weights. Higher scores appear first. Ties use start time, then event ID. |
+
+Discovery scores active events in the next 14 days after removing duplicates. Later matching events follow in date order. **List** browses chronologically. The 14 days describe the model’s candidate window. Students can browse all published future dates. Saving an event changes the inputs to a later search. The fitted weights stay fixed.
+
+D3 used synthetic student profiles and AI-assigned relevance ratings. A score expresses relative relevance for this prototype. Attendance was never measured. The original TF-IDF vocabulary comes from seven historical events, so new words can contribute little or nothing to text matching. The Today agenda uses only a student’s recurring classes and saved events in chronological order.
+
 ## Architecture
 
-React, TypeScript, Vite, and a locally styled shadcn/ui Button power the frontend. The browser saves up to 50 events in local storage and sends their IDs with subsequent searches. The Vercel live route refreshes official RSS sources through a Supabase Edge Function, then calls FastAPI on Modal. If ranking is offline, the guide shows current listings in chronological order with topic and text filters.
+The React and TypeScript frontend runs on Vercel. A Vercel API route requests current events from a Supabase Edge Function that refreshes the two official calendars and queries the database. For an eligible Discover request, the route also tries the FastAPI model on Modal. If that endpoint is unavailable, the Edge Function can score candidates from the same exported vocabulary, scaling parameters and weights. The response identifies scored and chronological results. No training runs during a request.
 
-FastAPI loads the verified fitted bundle once per process. The live endpoint reads the current Supabase window and resolves saved event IDs. The original /recommendations endpoint keeps the frozen D4 replay contract. The original D4 ranking code handles duplicates, grouped events, saved-event features, omissions, and score ties. The scores represent relative relevance learned from AI-assigned ratings. The service returns HTTP 503 when the catalog read fails.
+FastAPI loads the fitted scikit-learn bundle once per process. Its live endpoint reads current Supabase candidates and looks up saved IDs. The original `/recommendations` endpoint uses the frozen 915-event D4 snapshot for reproducible replay. A database read failure returns HTTP 503. Timetables and saved events stay in browser storage. Only event preferences and saved IDs go with a recommendation request.
+
+Model implementation and checks are in [pipeline_def.py](pipeline_def.py), [the Edge scorer](supabase/functions/live-calendar/ranking.mjs), and [the three-case parity test](tests/discovery-ranking.mjs).
+
+## Deployed verification
+
+The November 30, 2026 production check covered the Today agenda, class creation, saved commute choices, live parking, the full-screen map and swipe-to-save at 390 px and 1280 px. An isolated browser run covered feed failures and retries, validation errors, timeouts, empty results and local persistence. All 15 Python tests passed in the pinned environment, and all three existing ranking cases matched the original scores and order.
+
+The public Modal deployment answered health, metadata and frozen ranking requests. Its OpenAPI document still listed only the D4 endpoints. The latest Newman run of the Postman collection passed 14 of 15 assertions. The remaining assertion checks for `catalog_source: supabase` in the health response. Live discovery in the deployed frontend can use the equivalent Supabase scorer. The D5 Modal redeployment and passing Postman screenshots are pending. [Collection](postman_collection.json) · [Newman assertion results](evidence/ninerday-postman-run.json)
 
 ## Local setup
 
@@ -62,7 +86,7 @@ Run the local suite above for validation, deterministic predictions, unavailable
 python verify_api.py --base-url https://n-a-testing--charlotte-events-d4-api.us-east.modal.run
 ~~~
 
-To run the isolated desktop and mobile browser tests, run `npx playwright install chromium` and `npm run test:ui` from frontend/. These tests intercept requests in the test browser and use D4 replay responses. They exercise saved IDs, browser persistence, loading, empty results, timeouts, 422/503 responses, offline behavior and retry.
+To run the isolated desktop and mobile browser tests, run `npx playwright install chromium` and `npm run test:ui` from frontend/. These tests intercept requests in the test browser and use synthetic UI fixtures. They exercise saved IDs, browser persistence, loading, empty results, timeouts, 422/503 responses, offline behavior and retry.
 
 Import postman_collection.json into Postman and run the collection. Its deployed checks cover health, the configured Supabase adapter, pipeline information, the valid ranking order and invalid requests. Capture the Postman runner and individual response views after a passing run.
 
@@ -76,7 +100,7 @@ The Vercel function at `GET /api/live/campus` reads UNC Charlotte Parking Availa
 
 Dining-hall menus are requested on demand via `GET /api/live/menu?hall=sovi` or `hall=207`. Dine on Campus can decline server requests. A failed lookup shows an unavailable state with retry. Current classroom vacancy and facility headcounts require a permitted source. The map identifies buildings and study spaces without making room availability claims. Dining hall exterior photographs are from UNC Charlotte Dining Services. The library café hours, closures and dining news have independent sources.
 
-To verify, open Today, select a parking or transit widget, compare the reading in Map, select a different bus stop, and search for a building. Add a recurring class under Schedule, reload and confirm its details. Open Campus → Events, choose each calendar and check that event details show the correct source. The existing `npm run test:ui` command in `frontend` exercises the companion and event flows on desktop and mobile.
+Today combines recurring classes with saved upcoming events in Eastern Time. Pick a day in the week strip to see its agenda or add a class. Choose a bus stop or parking deck under My commute. These choices stay in this browser. Opening Today does not request event rankings. To verify, reload, compare the pinned reading with View map, select another stop, and search for a building. Add a recurring class under Schedule, reload and confirm its details. Open Campus → Events, choose each calendar and check that event details show the correct source. The existing `npm run test:ui` command in `frontend` exercises the companion and event flows on desktop and mobile.
 
 ### Swipe discovery and map
 

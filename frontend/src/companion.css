@@ -5,3 +5,5 @@
 @media(max-width:650px){.dining-photo{width:calc(100% + 28px);margin:-14px -14px 10px}}
 .event .source-link{display:inline-flex;align-items:center;gap:3px;color:var(--muted);font-size:12px;margin:4px 0;text-decoration:none}.event-dialog .event-description{margin:14px 0;line-height:1.5}
 .next-class{background-color:#173d32;background-image:linear-gradient(85deg,rgba(15,51,42,.97) 9%,rgba(15,51,42,.87) 46%,rgba(15,51,42,.45)),url("https://dining.charlotte.edu/wp-content/uploads/sites/22/2026/03/53288095804_5dcae20f57_6k-scaled-e1773164257262-1180x787.jpg");background-size:cover;background-position:center}.live-widget strong{overflow-wrap:anywhere}.course-form label,.tool-fields label,.date-field{display:block}.actions{margin:12px 0}.news p{margin:10px 0}
+
+.menu-recovery {padding:15px 0}.menu-recovery>div {display:flex;align-items:center;gap:15px;flex-wrap:wrap;margin-top:10px}.menu-recovery button {border:1px solid var(--rule);background:white;border-radius:10px;padding:8px 12px}.menu-recovery a {color:var(--forest);font-size:14px}

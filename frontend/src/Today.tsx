@@ -1,0 +1,97 @@
+import {useState} from "react";
+import {ArrowRight, Bookmark, BusFront, CalendarDays, CarFront, ChevronRight, Compass, Map, Plus, Utensils} from "lucide-react";
+import {Availability} from "./Availability";
+import {CheckTime} from "./Widgets";
+import {core, clockLabel, type CampusState, type Course, type Tab} from "./companion";
+import {formatET, midnightET, todayET, type CampusEvent} from "./api";
+import stops from "./transit-stops.json";
+import "./today.css";
+
+type Commute = {mode:"Bus"|"Parking"; stop:string; deck:string};
+const commuteKey="ninerday.home.commute.v1";
+export function useHomeCommute(){
+  const [choice,setChoice]=useState<Commute>(()=>{
+    let record: Partial<Commute> | null = null;
+    try {record=JSON.parse(localStorage.getItem(commuteKey)||"null")} catch { /* First visit or storage disabled. */ }
+    const pinnedStop=record?.stop;
+    return {mode:record?.mode==="Parking"?"Parking":"Bus",stop:pinnedStop&&stops.some(s=>s.id===pinnedStop)?pinnedStop:"",deck:typeof record?.deck==="string"?record.deck:""};
+  });
+  function change(patch:Partial<Commute>){
+    const next={...choice,...patch};
+    setChoice(next);
+    try {localStorage.setItem(commuteKey,JSON.stringify(next))} catch { /* Keep settings for this visit. */ }
+  }
+  return {...choice,change};
+}
+
+type Props={
+  campus:CampusState; courses:Course[]; saved:CampusEvent[]; commute:ReturnType<typeof useHomeCommute>;
+  open:(tab:Tab)=>void; openMap:(mode:string)=>void; openEvent:(event:CampusEvent)=>void;
+  schedule:(date:string,add:boolean)=>void;
+};
+const stopChoices=[...stops].sort((a,b)=>a.name.localeCompare(b.name));
+const shortTime=(instant:string)=>formatET(instant,{hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+const dayLabel=(date:string,options:Intl.DateTimeFormatOptions)=>formatET(date+"T12:00:00Z",options);
+
+function CommutePanel({campus,commute,openMap}:Pick<Props,"campus"|"commute"|"openMap">){
+  const {mode,stop,deck,change}=commute;
+  const bus=mode==="Bus";
+  const feeds=campus.value?.feeds;
+  const decks=feeds?.parking.ok?feeds.parking.data:[];
+  const deckNames=Array.from(new Set([...decks.map(d=>d.name),...(deck?[deck]:[])])).sort();
+  const arrivals=feeds?.arrivals;
+  const stopName=stops.find(s=>s.id===stop)?.name;
+  const prediction=arrivals?.ok&&arrivals.data.stop===stopName?arrivals.data.rows:undefined;
+  const waiting=!campus.value&&!campus.failed;
+  return <section className="nd-commute" aria-labelledby="commute-title">
+    <div className="nd-section"><h2 id="commute-title">My commute</h2><button onClick={()=>openMap(bus?"Transit":"Parking")}>View map <ArrowRight size={15}/></button></div>
+    <div className="nd-switch" role="group" aria-label="Commute method">{(["Bus","Parking"] as const).map(value=><button key={value} aria-pressed={mode===value} onClick={()=>change({mode:value})}>{value==="Bus"?<BusFront size={17}/>:<CarFront size={17}/>} {value}</button>)}</div>
+    <label className="nd-select">{bus?"My bus stop":"My parking deck"}
+      <select value={bus?stop:deck} onChange={e=>change(bus?{stop:e.target.value}:{deck:e.target.value})}>
+        <option value="">{bus?"Choose a stop":"Choose a deck"}</option>
+        {bus?stopChoices.map(s=><option value={s.id} key={s.id}>{s.name}</option>):deckNames.map(d=><option key={d}>{d}</option>)}
+      </select>
+    </label>
+    <div className="nd-reading" aria-live="polite">
+      {bus?(stop?(prediction?(prediction.length?<ul>{prediction.slice(0,3).map((r,i)=><li key={i}><span>{r.route}</span><strong>{r.eta}</strong></li>)}</ul>:"No arrivals currently predicted."):(waiting?"Checking arrivals…":"Arrival predictions unavailable.")):"Pick your usual stop to see the next buses."):
+        deck?(waiting?"Checking parking…":<Availability percent={decks.find(d=>d.name===deck)?.percent??null}/>):waiting?"Checking parking decks…":decks.length?"Pick your deck to see available parking.":"Parking readings unavailable."}
+    </div>
+    <CheckTime campus={campus}/>
+  </section>;
+}
+
+export function Today({campus,courses,saved,commute,open,openMap,openEvent,schedule}:Props){
+  const [offset,setOffset]=useState(0);
+  const today=todayET(), date=core.addDays(today,offset), now=new Date();
+  const currentTime=shortTime(now.toISOString());
+  const savedDays=new Set(saved.filter(e=>Date.parse(e.start_at)>=now.getTime()).map(e=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(e.start_at))));
+  const start=Date.parse(midnightET(date)),end=Date.parse(midnightET(core.addDays(date,1)));
+  const classes=core.classesOnDate(courses,date)
+    .filter(c=>offset>0||c.end>currentTime)
+    .map(c=>({key:"c-"+c.id,title:c.name,place:[c.building,c.room].filter(Boolean).join(" · "),time:c.start,
+      kind:offset===0&&c.start<=currentTime?"In class":"Class", action:()=>schedule(date,false)}));
+  const events=saved.filter(e=>{const when=Date.parse(e.start_at);return when>=Math.max(start,now.getTime())&&when<end})
+    .map(e=>({key:"e-"+e.event_id,title:e.title,place:e.location||"",time:shortTime(e.start_at),kind:"Saved event",action:()=>openEvent(e)}));
+  const agenda=[...classes,...events].sort((a,b)=>a.time.localeCompare(b.time)||a.title.localeCompare(b.title));
+  const next=agenda[0];
+  const heading=offset===0?"Today":offset===1?"Tomorrow":dayLabel(date,{weekday:"long"});
+  return <div className="nd-home">
+    <div className="nd-heading"><div><p>{dayLabel(date,{month:"long",year:"numeric"})}</p><h1>{heading}</h1></div><button className="nd-round" aria-label="Add a class to this day" onClick={()=>schedule(date,true)}><Plus size={24}/></button></div>
+    <div className="nd-week" role="group" aria-label="Choose an agenda day">{Array.from({length:7},(_,i)=>{
+      const d=core.addDays(today,i);
+      const planned=savedDays.has(d)||core.classesOnDate(courses,d).some(c=>i>0||c.end>currentTime);
+      return <button key={d} data-planned={planned} aria-pressed={i===offset} aria-label={dayLabel(d,{weekday:"long",month:"long",day:"numeric"})+(planned?", plans scheduled":"")} onClick={()=>setOffset(i)}><small>{dayLabel(d,{weekday:"short"})}</small><b>{Number(d.slice(-2))}</b></button>;
+    })}</div>
+    <div className="nd-columns"><div className="nd-plan">
+      <section className="nd-next"><div className="nd-kicker"><CalendarDays size={16}/>{next?(next.kind==="In class"?"In progress":"Up next"):"My agenda"}</div>
+        <h2>{next?.title||(offset===0?"Your day is open":"Nothing planned")}</h2>
+        <p>{next?[next.kind,clockLabel(next.time)+" ET",next.place].filter(Boolean).join(" · "):"Your classes and saved events appear here."}</p>
+        <div className="nd-actions">{next?<button onClick={next.action}>{next.kind==="Saved event"?"Event details":"View schedule"} <ArrowRight size={16}/></button>:<button onClick={()=>schedule(date,true)}><Plus size={16}/> Add a class</button>}</div>
+      </section>
+      {agenda.length>1&&<section className="nd-later"><h2>Later {offset===0?"today":"that day"}</h2>{agenda.slice(1).map(row=><button key={row.key} onClick={row.action}><time>{clockLabel(row.time)}</time><span><b>{row.title}</b><small>{[row.kind,row.place].filter(Boolean).join(" · ")}</small></span><ChevronRight size={16}/></button>)}</section>}
+      <section className="nd-tools" aria-label="Campus shortcuts">
+        {[{name:"Campus map",icon:Map,act:()=>openMap("Places")},{name:"Dining menus",icon:Utensils,act:()=>open("Dining")},{name:"Find events",icon:Compass,act:()=>open("Campus")},{name:"Saved events",icon:Bookmark,act:()=>open("Saved")}].map(({name,icon:Icon,act})=><button onClick={act} key={name}><span><Icon size={21}/></span>{name}</button>)}
+      </section>
+    </div><CommutePanel campus={campus} commute={commute} openMap={openMap}/></div>
+  </div>;
+}

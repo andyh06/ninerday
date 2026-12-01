@@ -26,7 +26,7 @@ export default async function handler(req, res) {
           const ids=new Set(result.results.map(e=>e.event_id));
           const details=new Map(listing.results.map(e=>[e.event_id,e]));
           const blended=[...result.results.map(e=>({...details.get(e.event_id),...e})),...listing.results.filter(e=>!ids.has(e.event_id))];
-          return res.status(200).json({...listing,results:blended.slice(0,input.limit||10)});
+          return res.status(200).json({...listing,mode:"model",results:blended.slice(0,input.limit||10)});
         }
       }
     } catch { /* Show current, date-ordered calendar results during a model outage. */ }

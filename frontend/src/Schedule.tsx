@@ -4,8 +4,8 @@ import {core,clockLabel,freshCourse,places,type Course} from "./companion";
 import {todayET} from "./api";
 import {Button} from "./components/ui/button";
 const days=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
-export function Schedule({courses,update,onMap}:{courses:Course[];update:(c:Course[])=>void;onMap:(id:string)=>void}){
- const [date,setDate]=useState(todayET),[draft,edit]=useState<Course|null>(null),[error,setError]=useState("");
+export function Schedule({courses,update,onMap,initialDay,adding}:{initialDay:string;adding:boolean;courses:Course[];update:(c:Course[])=>void;onMap:(id:string)=>void}){
+ const [date,setDate]=useState(initialDay||todayET()),[draft,edit]=useState<Course|null>(()=>adding?{...freshCourse(),termStart:initialDay,days:[core.weekday(initialDay)]}:null),[error,setError]=useState("");
  const rows=core.classesOnDate(courses,date);
  function change(c:Partial<Course>){if(draft)edit({...draft,...c});setError("")}
  function select(d:Course|null){edit(d);setError("")}

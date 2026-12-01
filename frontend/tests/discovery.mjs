@@ -6,11 +6,20 @@ import { extname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
-const fixture = JSON.parse(
-  await readFile(new URL("../../evidence/parity-cases.json", import.meta.url)),
-)[0].expected;
-fixture.results[0].image_url = "https://events.example.invalid/poster.svg";
-fixture.results[1].image_url = "https://events.example.invalid/removed.png";
+const fixture = {
+  mode: "model",
+  sources: {},
+  results: ["Campus coding workshop", "Student arts showcase"].map((title, i) => ({
+    event_id: "ui-fixture-" + i,
+    title,
+    start_at: "2099-01-02T16:00:00Z",
+    location: "Student Union",
+    url: "https://campusevents.charlotte.edu/",
+    topics: [i ? "arts" : "technology"],
+    score: 0.8 - i / 10,
+    image_url: "https://events.example.invalid/" + (i ? "removed.png" : "poster.svg"),
+  })),
+};
 const dist = fileURLToPath(new URL("../dist/", import.meta.url));
 const mime = {
   ".html": "text/html",
@@ -79,9 +88,36 @@ try {
     await page.route("**/api/live/campus?*",route=>route.fulfill({json:{checked:"2026-11-30T17:05:00Z",stops:{"7514":"Student Union West","7530":"Student Union East"},feeds:{
       parking:{ok:true,data:[{name:"Union Deck",percent:42}]},buses:{ok:true,data:[]},arrivals:{ok:true,data:{stop:"Student Union West",rows:[{route:"Gold",bus:"123",eta:"3 min"}]}},
       cafe:{ok:true,data:{label:"8 AM – 4 PM"}},library:{ok:true,data:{label:"7 AM – midnight"}},recreation:{ok:false},diningNews:{ok:true,data:[]},transitNews:{ok:true,data:[]}}}}));
-    await page.goto("http://127.0.0.1:" + server.address().port);
-    await page.getByRole("heading",{name:"Today on campus"}).waitFor();
-    await page.getByText("42% available").click();
+    await page.goto(process.env.UI_BASE_URL || "http://127.0.0.1:" + server.address().port);
+    await page.getByRole("heading",{name:"Today",exact:true}).waitFor();
+    await page.getByRole("heading",{name:"Your day is open"}).waitFor();
+    assert.equal(last,undefined);
+    await page.getByRole("button",{name:"Add a class",exact:true}).click();
+    await page.getByLabel("Course name").waitFor();
+    await page.getByRole("button",{name:"Today",exact:true}).click();
+    await page.evaluate(() => {
+      const tomorrow = window.NinerCore.addDays(new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York"}).format(new Date()), 1);
+      const event = {event_id:"test-saved",title:"Saved club meeting",topics:["community"],location:"Student Union",start_at:tomorrow+"T19:00:00Z"};
+      localStorage.setItem("charlotte-event-guide.saved.v1", JSON.stringify([event,{...event,event_id:"test-past",title:"Old club meeting",start_at:"2000-01-01T19:00:00Z"}]));
+    });
+    await page.reload();
+    await page.getByRole("group",{name:"Choose an agenda day"}).getByRole("button").nth(1).click();
+    await page.getByRole("heading",{name:"Saved club meeting"}).waitFor();
+    assert.equal(await page.getByText("Old club meeting").count(),0);
+    await page.getByRole("button",{name:"Event details"}).click();
+    await page.getByRole("dialog").waitFor();
+    await page.evaluate(() => localStorage.removeItem("charlotte-event-guide.saved.v1"));
+    await page.reload();
+    await page.getByLabel("My bus stop").selectOption("7514");
+    await page.getByText("3 min",{exact:true}).waitFor();
+    await page.getByRole("button",{name:"Parking",exact:true}).click();
+    await page.getByLabel("My parking deck").selectOption("Union Deck");
+    await page.reload();
+    await page.getByText("42% available").waitFor();
+    await page.getByRole("group",{name:"Choose an agenda day"}).getByRole("button").nth(1).click();
+    await page.getByRole("heading",{name:"Tomorrow",exact:true}).waitFor();
+    assert.equal(last,undefined);
+    await page.getByRole("button",{name:"View map"}).click();
     await page.getByRole("heading",{name:"Parking decks"}).waitFor();
     await page.getByRole("button",{name:"Transit",exact:true}).click();
     await page.getByText("3 min",{exact:true}).waitFor();
@@ -96,6 +132,14 @@ try {
     await page.getByRole("button",{name:"Exit map"}).click();
     await page.getByRole("button",{name:"Dining",exact:true}).click();
     await page.getByText("8 AM – 4 PM",{exact:true}).waitFor();
+    let menuAvailable=false;
+    await page.route("**/api/live/menu?*",route=>route.fulfill(menuAvailable?
+      {json:{periods:[],selected:"",stations:[{name:"Lunch",items:["Fixture meal"]}]}}:{status:503,body:""}));
+    await page.getByRole("button",{name:"Today’s menu"}).first().click();
+    await page.getByRole("link",{name:"Official dining hall page"}).waitFor();
+    menuAvailable=true;
+    await page.getByRole("button",{name:"Retry menu"}).click();
+    await page.getByText("Fixture meal").waitFor();
     await page.getByRole("button",{name:"Schedule",exact:true}).click();
     await page.getByRole("button",{name:"Add class"}).click();
     await page.getByLabel("Course name").fill("ITSC 2214");
