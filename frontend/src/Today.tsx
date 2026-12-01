@@ -1,8 +1,8 @@
 import {useState} from "react";
-import {ArrowRight, Bookmark, BusFront, CalendarDays, CarFront, ChevronRight, Compass, Map, Plus, Utensils} from "lucide-react";
+import {ArrowRight, BusFront, CalendarDays, CarFront, ChevronRight, Compass, Map, Plus} from "lucide-react";
 import {Availability} from "./Availability";
 import {CheckTime} from "./Widgets";
-import {core, places, clockLabel, type CampusState, type Course, type Tab} from "./companion";
+import {core, places, clockLabel, type CampusState, type Course} from "./companion";
 import {formatET, midnightET, todayET, type CampusEvent} from "./api";
 import stops from "./transit-stops.json";
 import "./today.css";
@@ -26,7 +26,7 @@ export function useHomeCommute(){
 
 type Props={
   campus:CampusState; courses:Course[]; saved:CampusEvent[]; commute:ReturnType<typeof useHomeCommute>;
-  open:(tab:Tab)=>void; openMap:(mode:string)=>void; openEvent:(event:CampusEvent)=>void;
+  findEvents:(date:string)=>void; openMap:(mode:string)=>void; openEvent:(event:CampusEvent)=>void;
   openPlace:(id:string)=>void;
   schedule:(date:string,add:boolean)=>void;
 };
@@ -61,7 +61,7 @@ function CommutePanel({campus,commute,openMap}:Pick<Props,"campus"|"commute"|"op
   </section>;
 }
 
-export function Today({campus,courses,saved,commute,open,openMap,openEvent,schedule,openPlace}:Props){
+export function Today({campus,courses,saved,commute,findEvents,openMap,openEvent,schedule,openPlace}:Props){
   const [offset,setOffset]=useState(0);
   const today=todayET(), date=core.addDays(today,offset), now=new Date();
   const currentTime=shortTime(now.toISOString());
@@ -78,9 +78,11 @@ export function Today({campus,courses,saved,commute,open,openMap,openEvent,sched
   const nextCourse=classes.find(c=>c.key===next?.key);
   const course=nextCourse&&courses.find(c=>"c-"+c.id===nextCourse.key);
   const building=course&&places.find(p=>p.name===course.building);
+  const nextDay=offset===0&&!next?Array.from({length:7},(_,i)=>core.addDays(today,i+1))
+    .find(d=>savedDays.has(d)||core.classesOnDate(courses,d).length):undefined;
   const heading=offset===0?"Today":offset===1?"Tomorrow":dayLabel(date,{weekday:"long"});
   return <div className="nd-home">
-    <div className="nd-heading"><div><p>{dayLabel(date,{month:"long",year:"numeric"})}</p><h1>{heading}</h1></div><button className="nd-round" aria-label="Add a class to this day" onClick={()=>schedule(date,true)}><Plus size={24}/></button></div>
+    <div className="nd-heading"><div><p>{dayLabel(date,{month:"long",year:"numeric"})}</p><h1>{heading}</h1></div>{next&&<button className="nd-round" aria-label="Add a class to this day" onClick={()=>schedule(date,true)}><Plus size={24}/></button>}</div>
     <div className="nd-week" role="group" aria-label="Choose an agenda day">{Array.from({length:7},(_,i)=>{
       const d=core.addDays(today,i);
       const planned=savedDays.has(d)||core.classesOnDate(courses,d).some(c=>i>0||c.end>currentTime);
@@ -93,9 +95,10 @@ export function Today({campus,courses,saved,commute,open,openMap,openEvent,sched
         <div className="nd-actions">{next?<button onClick={next.action}>{next.kind==="Saved event"?"Event details":"View schedule"} <ArrowRight size={16}/></button>:<button onClick={()=>schedule(date,true)}><Plus size={16}/> Add a class</button>}{building&&<button onClick={()=>openPlace(building.id)}><Map size={16}/> Locate class</button>}</div>
       </section>
       {agenda.length>1&&<section className="nd-later"><h2>Later {offset===0?"today":"that day"}</h2>{agenda.slice(1).map(row=><button key={row.key} onClick={row.action}><time>{clockLabel(row.time)}</time><span><b>{row.title}</b><small>{[row.kind,row.place].filter(Boolean).join(" · ")}</small></span><ChevronRight size={16}/></button>)}</section>}
-      <section className="nd-tools" aria-label="Campus shortcuts">
-        {[{name:"Campus map",icon:Map,act:()=>openMap("Places")},{name:"Dining menus",icon:Utensils,act:()=>open("Dining")},{name:"Find events",icon:Compass,act:()=>open("Campus")},{name:"Saved events",icon:Bookmark,act:()=>open("Saved")}].map(({name,icon:Icon,act})=><button onClick={act} key={name}><span><Icon size={21}/></span>{name}</button>)}
-      </section>
+      {nextDay&&<button className="nd-next-day" onClick={()=>setOffset(Array.from({length:7},(_,i)=>core.addDays(today,i+1)).indexOf(nextDay)+1)}>
+        <CalendarDays size={20}/><span><small>Next planned day</small><b>{dayLabel(nextDay,{weekday:"long",month:"short",day:"numeric"})}</b></span><ChevronRight size={18}/>
+      </button>}
+      <button className="nd-next-day" onClick={()=>findEvents(date)}><Compass size={20}/><span><b>{offset===0?"Find events today":"Find events on "+dayLabel(date,{weekday:"long"})}</b></span><ChevronRight size={18}/></button>
     </div><CommutePanel campus={campus} commute={commute} openMap={openMap}/></div>
   </div>;
 }

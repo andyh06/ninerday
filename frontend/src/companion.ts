@@ -23,14 +23,13 @@ export type Deck={name:string,percent:number|null};
 export type Story={title:string,summary:string,date:string,url:string};
 type Feed<T>={ok:true,data:T}|{ok:false};
 export type CampusData={checked:string;stops:Record<string,string>;feeds:{
- parking:Feed<Deck[]>; buses:Feed<Bus[]>; arrivals:Feed<{stop:string;rows:{route:string;eta:string;bus:string}[]}>;
+ parking:Feed<Deck[]>; buses:Feed<Bus[]>; arrivals:Feed<{stop:string;rows:{route:string;eta:string;bus:string;expiresAt?:number}[]}>;
  library:Feed<{label:string;date:string}>;cafe:Feed<{label:string;date:string}>;recreation:Feed<{dates:string;days:string[]}[]>;
  closures?:Feed<{dates:string;reason:string}[]>;diningNews:Feed<Story[]>;transitNews:Feed<Story[]>;
 }};
-export function useCampus(stop:string){
+function useCampusScope(query:string,period:number,revision:number){
  const [value,setValue]=useState<CampusData|null>(null);
  const [failed,setFailed]=useState(false);
- const [revision,retry]=useState(0);
  useEffect(()=>{
    let active=true,controller:AbortController|undefined;
    setValue(null);setFailed(false);
@@ -39,17 +38,35 @@ export function useCampus(stop:string){
      controller=new AbortController();
      const timer=setTimeout(()=>controller?.abort(),12000);
      try{
-       const r=await fetch("/api/live/campus?stop="+encodeURIComponent(stop),{signal:controller.signal});
+       const r=await fetch("/api/live/campus?"+query,{signal:controller.signal});
        if(!r.ok)throw Error();
        const body:CampusData=await r.json();if(!body.checked||!body.feeds||!body.stops)throw Error();
        if(active){setValue(body);setFailed(false)}
      }catch{if(active){setFailed(true);setValue(null)}}finally{clearTimeout(timer);controller=undefined}
    }
-   update();const poll=setInterval(update,60000);
+   update();const poll=setInterval(update,period);
    document.addEventListener("visibilitychange",update);
    return()=>{active=false;controller?.abort();clearInterval(poll);document.removeEventListener("visibilitychange",update)};
- },[stop,revision]);
- return {value,failed,retry:()=>retry(n=>n+1)};
+ },[query,period,revision]);
+ return {value,failed};
+}
+export function useCampus(stop:string){
+ const [revision,retry]=useState(0);
+ const [now,setNow]=useState(Date.now);
+ const facilities=useCampusScope("scope=facilities",600000,revision);
+ const parking=useCampusScope("scope=parking",60000,revision);
+ const transit=useCampusScope("scope=transit&stop="+encodeURIComponent(stop),30000,revision);
+ useEffect(()=>{const timer=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(timer)},[]);
+ const source=transit.value||parking.value||facilities.value;
+ const arrival=transit.value?.feeds.arrivals;
+ const value=source?{...source,feeds:{
+   library:{ok:false} as const,cafe:{ok:false} as const,recreation:{ok:false} as const,
+   diningNews:{ok:false} as const,transitNews:{ok:false} as const,
+   ...facilities.value?.feeds,parking:parking.value?.feeds.parking||{ok:false} as const,
+   buses:transit.value?.feeds.buses||{ok:false} as const,
+   arrivals:arrival?.ok?{ok:true as const,data:{...arrival.data,rows:arrival.data.rows.filter(r=>(r.expiresAt??Infinity)>now)}}:{ok:false} as const,
+ }}:null;
+ return {value,failed:transit.failed&&parking.failed&&facilities.failed,retry:()=>retry(n=>n+1)};
 }
 export type CampusState=ReturnType<typeof useCampus>;
 export const clockLabel=(t:string)=>new Intl.DateTimeFormat("en-US",{timeZone:"UTC",hour:"numeric",minute:"2-digit"}).format(new Date("2024-01-01T"+t+":00Z"));

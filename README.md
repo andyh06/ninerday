@@ -13,7 +13,7 @@ An unofficial UNC Charlotte student companion built by DTSC 3602 Group 13. Plan 
 
 ## How NinerDay finds events
 
-Open **Campus → Events → Swipe** to get a ranked deck. Choose interests, describe what you feel like doing, or swipe right to save an event. A save removes that event from future suggestions and includes its ID in the next search. Swipe left skips a card for the current discovery session.
+Open **Campus → Events → For you** to get a ranked deck. Choose interests, describe what you feel like doing, or swipe right to save an event. A save removes that event from future suggestions and includes its ID in the next search. Swipe left skips a card for the current discovery session.
 
 For example, a student who selects *technology*, types *robotics*, and saves a coding workshop gives the model three clues. It compares each candidate’s topics with the selected and saved topics, then compares its title and description with the student’s combined preference text. A robotics meetup can move higher when those signals align. The model combines them with timing and event metadata, so one matching word never guarantees first place.
 
@@ -23,7 +23,7 @@ For example, a student who selects *technology*, types *robotics*, and saves a c
 | `StandardScaler` | Centers and scales those numbers using the means and scales stored with the model. |
 | `LogisticRegression` | Combines the scaled features with fitted weights. Higher scores appear first. Ties use start time, then event ID. |
 
-Discovery scores active events in the next 14 days after removing duplicates. Later matching events follow in date order. **List** browses chronologically. The 14 days describe the model’s candidate window. Students can browse all published future dates. Saving an event changes the inputs to a later search. The fitted weights stay fixed.
+Discovery scores active events in the next 14 days after removing duplicates. Later matching events follow in date order. **By date** browses chronologically. The 14 days describe the model’s candidate window. Students can browse all published future dates. Saving an event changes the inputs to a later search. The fitted weights stay fixed.
 
 D3 used synthetic student profiles and AI-assigned relevance ratings. A score expresses relative relevance for this prototype. Attendance was never measured. The original TF-IDF vocabulary comes from seven historical events, so new words can contribute little or nothing to text matching. The Today agenda uses only a student’s recurring classes and saved events in chronological order.
 
@@ -120,3 +120,12 @@ Apply `database/discovery.sql` after the existing live schema. Deploy the entire
 Run `node tests/discovery-ranking.mjs` from the repository root in the project Python environment to verify rank and score parity on the three existing serving cases.
 
 The map fills the viewport. 51 in-area stop pins use Passio GO’s published coordinates and prediction IDs for agency 1053. Search by campus place name, tap a pin, or toggle layers individually. Local polygon overlays use 172 published features from UNC Charlotte Facilities' campus GIS layers 1, 2, 3, 501, 502 and 503. Street tiles require a connection. The colored parking bars indicate percentage available, with red below 15%, amber below 40%, and green at 40% and above.
+
+
+## Student journeys update
+
+Today opens a chronological event search for the selected Eastern day and offers the next planned day in the coming week when today is clear. The commute map opens a pinned stop or recognized deck. Discover offers an optional shared-topic explanation and uses organizer imagery when available. Examples of shared topics explain the match displayed on the card. The fitted scoring pipeline and historical API contract are unchanged.
+
+The campus endpoint accepts additive `scope` query values `facilities`, `parking` and `transit`. The original unscoped response remains available. Vercel caches facility feeds for ten minutes independently of stop selection. The browser requests parking every minute and transit every 30 seconds while visible, with short edge caching for both. These fast feeds serve changing availability and arrivals. CDN caching is per edge and is not a hard global upstream request limit. The arrival endpoint attaches an expiration to each prediction and the app removes expired readings even when the page remains open.
+
+Official Dining Services hall pages link to maintained hours. In-app daily hours for SoVi and Social 704 still lack a verified machine-readable feed. Published closure notices, current menus and hours remain separate. Classroom vacancy and UREC occupancy remain unavailable. See the local setup and deploy sections above for credentials and commands. Run the browser suite with `npm run test:ui`, or set `UI_BASE_URL` for a deployed version with isolated request fixtures.

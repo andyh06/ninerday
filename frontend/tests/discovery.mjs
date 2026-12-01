@@ -147,11 +147,16 @@ try {
     await page.getByLabel("Room",{exact:true}).fill("2300");
     await page.getByRole("button",{name:"Save class"}).click();
     await page.getByText("ITSC 2214",{exact:true}).first().waitFor();
-    await page.getByRole("button",{name:"Campus",exact:true}).click();
+    await page.getByRole("button",{name:"Today",exact:true}).click();
+    await page.getByRole("button",{name:"Find events today"}).click();
     await page.getByText("Finding events…").waitFor();
     const pending = await firstRequest;
+    assert.equal(last.view,"browse");
+    assert.ok(last.until);
     mode = "ok";
     await pending.fulfill({ json: fixture });
+    await page.getByRole("button",{name:"Clear dates"}).click();
+    await page.getByRole("button",{name:"For you",exact:true}).click();
     const first = fixture.results[0];
     await page.getByRole("article",{name:new RegExp(first.title.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"))}).waitFor();
     const card=page.locator(".swipe-card"); const boundsCard=await card.boundingBox();
@@ -160,7 +165,7 @@ try {
     assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("charlotte-event-guide.saved.v1"))[0].event_id),first.event_id);
     await page.getByRole("button",{name:"Undo last swipe"}).click();
     await card.press("ArrowLeft");await page.getByRole("button",{name:"Undo last swipe"}).click();
-    await page.getByRole("button",{name:"List",exact:true}).click();
+    await page.getByRole("button",{name:"By date",exact:true}).click();
     const save = page.getByRole("button", {
       name: "Save " + first.title,
       exact: true,

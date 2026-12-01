@@ -35,8 +35,11 @@ async function arrivals(stop,now){
   const clock=Date.parse(campusDate(now)+"T"+easternTime+"Z");
   return {stop:stops[stop],rows:(data.ETAs[stop]||[]).filter(r=>{
     const age=clock-Date.parse(String(r.created).replace(" ","T")+"Z");
-    return String(r.theStop?.userId)==="1053" && age>=-60000 && age<300000 && r.eta && r.theStop.routeName;
-  }).map(r=>({route:r.theStop.routeName,eta:plain(r.eta),bus:r.busName}))};
+    return String(r.theStop?.userId)==="1053" && age>=-60000 && age<90000 && r.eta && r.theStop.routeName;
+  }).map(r=>{
+    const age=clock-Date.parse(String(r.created).replace(" ","T")+"Z");
+    return {route:r.theStop.routeName,eta:plain(r.eta),bus:r.busName,expiresAt:now.getTime()+90000-Math.max(0,age)};
+  })};
 }
 async function news(host) {
   const rows=await source("https://"+host+"/wp-json/wp/v2/posts?per_page=4&_fields=id,title,excerpt,date_gmt,link");
@@ -67,10 +70,15 @@ export default async function handler(req,res){
   if(!Object.hasOwn(stops,stop))return res.status(400).json({error:"Unknown stop"});
   const now=new Date();
   const date=campusDate(now);
-  const tasks={parking:parking(),buses:buses(),arrivals:arrivals(stop,now),library:hours("1",date),cafe:hours("11",date),recreation:recHours(),closures:closures(now),diningNews:news("dining.charlotte.edu"),transitNews:news("pats.charlotte.edu")};
+  const scope=req.query?.scope;
+  if(scope&&!["transit","facilities","parking"].includes(scope))return res.status(400).json({error:"Unknown feed"});
+  const tasks={};
+  if(!scope||scope==="transit"){tasks.buses=buses();tasks.arrivals=arrivals(stop,now)}
+  if(!scope||scope==="parking")tasks.parking=parking();
+  if(!scope||scope==="facilities")Object.assign(tasks,{library:hours("1",date),cafe:hours("11",date),recreation:recHours(),closures:closures(now),diningNews:news("dining.charlotte.edu"),transitNews:news("pats.charlotte.edu")});
   const feeds=Object.fromEntries(await Promise.all(Object.entries(tasks).map(async ([key,promise])=>{
     try{return [key,{ok:true,data:await promise}]}catch{return [key,{ok:false}]}
   })));
-  res.setHeader("Cache-Control","public, max-age=0, s-maxage=30");
+  res.setHeader("Cache-Control","public, max-age=0, s-maxage="+(scope==="facilities"?600:30));
   return res.status(200).json({checked:new Date().toISOString(),stops,feeds});
 }

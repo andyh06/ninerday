@@ -21,9 +21,10 @@ export function SwipeDeck({event,save,skip,undo,details,interestMatch}:Props){
     <span className="deck-source">{event.url?.includes("ninerengage")?"Niner Engage":"Campus Events"}</span>
     {Math.abs(offset)>20&&<span className="swipe-intent">{offset>0?"Save":"Skip"}</span>}
    </div>
-   <div className="deck-copy">{interestMatch&&<span className="match-note">{interestMatch}</span>}<small>{formatET(event.start_at,{weekday:"long",month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"})}</small><h2>{event.title}</h2>
+   <div className="deck-copy"><small>{formatET(event.start_at,{weekday:"long",month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"})}</small><h2>{event.title}</h2>
     {event.location&&<div className="place"><MapPin size={15}/>{event.location}</div>}
     {event.topics.length>0&&<div className="tags">{event.topics.map(t=><span key={t}>{t}</span>)}</div>}
+    {interestMatch&&<details className="match-explanation" onPointerDown={e=>e.stopPropagation()}><summary>Why this event?</summary><p>{interestMatch}</p></details>}
     <button className="inline-action" onClick={details}>Event details <ArrowRight size={15}/></button>
    </div>
   </article>

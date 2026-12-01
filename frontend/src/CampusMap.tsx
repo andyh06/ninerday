@@ -98,7 +98,7 @@ export function CampusMapView({campus,initialMode,initialCategory,selected,choos
     {panel==="Parking"&&<><CheckTime campus={campus}/><div className="map-results">{decks.length?decks.map(d=><button key={d.name} onClick={()=>{const p=places.find(p=>p.category==="Parking"&&p.name===d.name);if(p)select(p)}}><strong>{d.name}</strong><Availability percent={d.percent}/></button>):<p>Deck availability unavailable.</p>}</div></>}
     {current&&<><p>{current.category} · {current.note}</p>{selectedDeck&&<Availability percent={selectedDeck.percent}/>}
      <div className="map-detail-actions"><a href={`https://www.google.com/maps/dir/?api=1&destination=${current.lat},${current.lng}&travelmode=walking`} target="_blank" rel="noreferrer">Walking directions <ArrowUpRight size={16}/></a>
-     {current.category==="Bus stops"&&(stopId?<button onClick={()=>{setStop(stopId);show("Transit")}}>Stop arrivals</button>:<small>Arrival times unavailable for this stop.</small>)}
+     {current.category==="Bus stops"&&(stopId?<><button onClick={()=>{setStop(stopId);show("Transit")}}>Stop arrivals</button>{stop===stopId&&<Arrivals campus={campus} stop={stop} setStop={setStop}/>}</>:<small>Arrival times unavailable for this stop.</small>)}
      {current.category==="Study spaces"&&<a href="https://atkinsreservations.charlotte.edu/" target="_blank" rel="noreferrer">Study rooms ↗</a>}
      {current.category==="Classrooms"&&<a href="https://25live.charlotte.edu/" target="_blank" rel="noreferrer">Room schedule ↗</a>}</div></>}
     {bus&&<p>Bus {bus.name} · Reported {bus.reported}</p>}

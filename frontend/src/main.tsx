@@ -40,7 +40,7 @@ import {SwipeDeck} from "./SwipeDeck";
 import {Schedule} from "./Schedule";
 import {Today, useHomeCommute} from "./Today";
 import {Dining,Facilities,Parking,Arrivals,CheckTime,News} from "./Widgets";
-import {readCourses,storeCourses,useCampus,type Tab,type Course} from "./companion";
+import {readCourses,storeCourses,useCampus,places,type Tab,type Course} from "./companion";
 import "./companion.css";
 import "./discovery.css";
 const tabs:Tab[]=["Today","Map","Campus","Dining","Schedule","Saved","About"];
@@ -229,6 +229,19 @@ function App() {
   function updateCourses(c:Course[]){setCourses(c);try{storeCourses(c)}catch{setNotice("Changes kept for this visit. Browser storage is unavailable.")}}
   function openMap(mode:string){setMapMode(["Transit","Parking"].includes(mode)?mode:"Places");setCategory(mode==="Transit"?"Bus stops":mode==="Parking"?"Parking":["Study spaces","Classrooms"].includes(mode)?mode:"All");choose("");setTab("Map")}
   function openPlace(id:string){setCategory("All");setMapMode("Places");choose(id);setTab("Map")}
+  function findEvents(date:string){
+    resetDeck();
+    setFilters({...initial,date,through:date});
+    setSource("All sources");
+    selectView("browse");
+    openTab("Campus");
+  }
+  function openCommute(mode:string){
+    const pinned=mode==="Transit"?places.find(p=>p.id==="passio-"+commute.stop):places.find(p=>p.category==="Parking"&&p.name===commute.deck);
+    if(mode==="Transit"&&commute.stop)setStop(commute.stop);
+    if(pinned)openPlace(pinned.id);
+    else openMap(mode);
+  }
   function openTab(t:Tab){if(t==="Schedule"){setScheduleDay("");setAddingClass(false)}if(t==="Map"){openMap("Places");return}if(t==="Campus")setSection("Events");setTab(t)}
   const busFeed=campus.value?.feeds.buses;
   const [filters, setFilters] = useState<Filters>(initial);
@@ -348,7 +361,7 @@ function App() {
         </div>
       </header>
       <main>
-        {tab==="Today"&&<Today openPlace={openPlace} campus={campus} courses={courses} saved={saved} commute={commute} schedule={showSchedule} open={openTab} openMap={mode=>{if(mode==="Transit"&&commute.stop)setStop(commute.stop);openMap(mode)}} openEvent={setDetail}/>}
+        {tab==="Today"&&<Today findEvents={findEvents} openPlace={openPlace} campus={campus} courses={courses} saved={saved} commute={commute} schedule={showSchedule} openMap={openCommute} openEvent={setDetail}/>}
         {tab==="Schedule"&&<Schedule initialDay={scheduleDay} adding={addingClass} courses={courses} update={updateCourses} onMap={openPlace}/>}
         {tab==="Dining"&&<Dining campus={campus} openPlace={openPlace}/>}
         {tab==="Map"&&<CampusMapView campus={campus} initialMode={mapMode} initialCategory={category} selected={place} choose={choose} stop={stop} setStop={setStop} close={()=>setTab(mapReturn.current)}/>}
@@ -359,12 +372,13 @@ function App() {
           <>
             <section className="interests" aria-label="Interests">
               <div className="section-line">
-                <div className="view-switch" aria-label="Event view">{(["discover","browse"] as const).map(v=><button key={v} aria-pressed={v===view} onClick={()=>{if(view!==v){resetDeck();selectView(v)}}}>{v==="discover"?"Swipe":"List"}</button>)}</div>
+                <div className="view-switch" aria-label="Event view">{(["discover","browse"] as const).map(v=><button key={v} aria-pressed={v===view} onClick={()=>{if(view!==v){resetDeck();selectView(v)}}}>{v==="discover"?"For you":"By date"}</button>)}</div>
                 <Button variant="outline" onClick={() => setEditor(true)}>
                   <SlidersHorizontal size={16} /> Filters
                 </Button>
               </div>
 
+              {filters.through&&<p className="event-window">{filters.date===filters.through?"Showing "+formatET(filters.through+"T12:00:00Z",{weekday:"long",month:"short",day:"numeric"}):"Showing your selected dates"} <button onClick={()=>{resetDeck();setFilters({...filters,date:"",through:""})}}>Clear dates</button></p>}
               <div className="chips topic-scroll">
                 {topics.map((t) => {
                   const on = filters.interests.includes(t);
@@ -418,7 +432,7 @@ function App() {
                 </Button>
               </div>
             ) : tab==="Campus" && view==="discover" && (rows.length>0||batch.length>0) ? (
-              card?<SwipeDeck key={card.event_id} event={card} interestMatch={interestMatch?"Matches your "+interestMatch+" interest":savedMatch?"Also in Saved · "+savedMatch:undefined} details={()=>setDetail(card)} save={()=>swipe(card,true)} skip={()=>swipe(card,false)} undo={reviewed.length?undoSwipe:undefined}/>:
+              card?<SwipeDeck key={card.event_id} event={card} interestMatch={interestMatch?"You selected "+interestMatch+" as an interest. This event has that topic.":savedMatch?"Shares the "+savedMatch+" topic with one of your saved events.":undefined} details={()=>setDetail(card)} save={()=>swipe(card,true)} skip={()=>swipe(card,false)} undo={reviewed.length?undoSwipe:undefined}/>:
               <div className="state"><h3>You’re caught up</h3>{search.state==="ready"&&search.more&&batch.length+reviewed.length<=2000&&<Button onClick={()=>{setBatch([...new Set([...batch,...reviewed.map(r=>r.event.event_id)])]);setReviewed([])}}>Find more events</Button>}{reviewed.length>0&&<Button variant="outline" onClick={undoSwipe}>Undo last swipe</Button>}<Button variant="outline" onClick={()=>setTab("Saved")}>Open Saved</Button></div>
             ) : listRows.length === 0 ? (
               <div className="state">
