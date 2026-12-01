@@ -1,7 +1,7 @@
 import {useState} from "react";
-import {ArrowRight, BusFront, CalendarDays, CarFront, ChevronRight, Compass, Map, Plus} from "lucide-react";
+import {ArrowRight, BusFront, CalendarDays, CarFront, ChevronRight, Compass, Map, Plus, Sparkles} from "lucide-react";
 import {Availability} from "./Availability";
-import {CheckTime} from "./Widgets";
+import {CheckTime,CampusSnapshot,type useDiningOccupancy} from "./Widgets";
 import {core, places, clockLabel, type CampusState, type Course} from "./companion";
 import {formatET, midnightET, todayET, type CampusEvent} from "./api";
 import stops from "./transit-stops.json";
@@ -26,7 +26,10 @@ export function useHomeCommute(){
 
 type Props={
   campus:CampusState; courses:Course[]; saved:CampusEvent[]; commute:ReturnType<typeof useHomeCommute>;
-  findEvents:(date:string)=>void; openMap:(mode:string)=>void; openEvent:(event:CampusEvent)=>void;
+  findEvents:(date:string)=>void;
+  occupancy:ReturnType<typeof useDiningOccupancy>;
+  discoverEvents:()=>void;
+  openDining:()=>void; openMap:(mode:string)=>void; openEvent:(event:CampusEvent)=>void;
   openPlace:(id:string)=>void;
   schedule:(date:string,add:boolean)=>void;
 };
@@ -61,7 +64,7 @@ function CommutePanel({campus,commute,openMap}:Pick<Props,"campus"|"commute"|"op
   </section>;
 }
 
-export function Today({campus,courses,saved,commute,findEvents,openMap,openEvent,schedule,openPlace}:Props){
+export function Today({campus,courses,saved,commute,occupancy,findEvents,discoverEvents,openDining,openMap,openEvent,schedule,openPlace}:Props){
   const [offset,setOffset]=useState(0);
   const today=todayET(), date=core.addDays(today,offset), now=new Date();
   const currentTime=shortTime(now.toISOString());
@@ -88,6 +91,8 @@ export function Today({campus,courses,saved,commute,findEvents,openMap,openEvent
       const planned=savedDays.has(d)||core.classesOnDate(courses,d).some(c=>i>0||c.end>currentTime);
       return <button key={d} data-planned={planned} aria-pressed={i===offset} aria-label={dayLabel(d,{weekday:"long",month:"long",day:"numeric"})+(planned?", plans scheduled":"")} onClick={()=>setOffset(i)}><small>{dayLabel(d,{weekday:"short"})}</small><b>{Number(d.slice(-2))}</b></button>;
     })}</div>
+    <button className="nd-discover" onClick={discoverEvents}><span><Sparkles size={20}/></span><b>Find an event <small>with AI</small></b><ArrowRight size={19}/></button>
+    <CampusSnapshot occupancy={occupancy} campus={campus} openDining={openDining}/>
     <div className="nd-columns"><div className="nd-plan">
       <section className="nd-next"><div aria-hidden="true" className="nd-date-stamp"><small>{dayLabel(date,{month:"short"})}</small><b>{Number(date.slice(-2))}</b></div><div className="nd-kicker"><CalendarDays size={16}/>{next?(next.kind==="In class"?"In progress":"Up next"):"My agenda"}</div>
         <h2>{next?.title||(offset===0?"Your day is open":"Nothing planned")}</h2>

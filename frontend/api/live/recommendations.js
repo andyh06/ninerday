@@ -18,7 +18,7 @@ export default async function handler(req, res) {
     try {
       const {view,until,seen_ids,...profile}=JSON.parse(body);
       const input = {...profile, as_of:listing.as_of};
-      const ranked = await fetch(model, {method:"POST", body:JSON.stringify(input), headers, signal:AbortSignal.timeout(7000)});
+      const ranked = await fetch(model, {method:"POST", body:JSON.stringify(input), headers, signal:AbortSignal.timeout(2200)});
       if (ranked.ok) {
         const result = await ranked.json();
         if (result.mode === "model" && Array.isArray(result.results)) {

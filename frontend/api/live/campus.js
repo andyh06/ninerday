@@ -75,7 +75,7 @@ export default async function handler(req,res){
   const tasks={};
   if(!scope||scope==="transit"){tasks.buses=buses();tasks.arrivals=arrivals(stop,now)}
   if(!scope||scope==="parking")tasks.parking=parking();
-  if(!scope||scope==="facilities")Object.assign(tasks,{library:hours("1",date),cafe:hours("11",date),recreation:recHours(),closures:closures(now),diningNews:news("dining.charlotte.edu"),transitNews:news("pats.charlotte.edu")});
+  if(!scope||scope==="facilities")Object.assign(tasks,{library:hours("1",date),cafe:Promise.reject(Error("Dining café hours source unavailable")),recreation:recHours(),closures:closures(now),diningNews:news("dining.charlotte.edu"),transitNews:news("pats.charlotte.edu")});
   const feeds=Object.fromEntries(await Promise.all(Object.entries(tasks).map(async ([key,promise])=>{
     try{return [key,{ok:true,data:await promise}]}catch{return [key,{ok:false}]}
   })));

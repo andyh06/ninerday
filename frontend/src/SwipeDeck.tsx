@@ -2,6 +2,8 @@ import {useRef,useState} from "react";
 import {ArrowRight,Bookmark,MapPin,RotateCcw,X} from "lucide-react";
 import {formatET,type CampusEvent} from "./api";
 
+import {hasFreeFood} from "./eventPerks";
+
 type Props={interestMatch?:string;event:CampusEvent;save:()=>void;skip:()=>void;undo?:()=>void;details:()=>void};
 export function SwipeDeck({event,save,skip,undo,details,interestMatch}:Props){
  const drag=useRef<{x:number,y:number}|null>(null);
@@ -17,12 +19,13 @@ export function SwipeDeck({event,save,skip,undo,details,interestMatch}:Props){
    onPointerUp={e=>{if(drag.current&&e.isPrimary)release(e.clientX-drag.current.x,e.clientY-drag.current.y)}}
    onPointerCancel={()=>{drag.current=null;setOffset(0)}}>
    <div className={"deck-cover "+(photo?"has-photo":"date-cover")}>
-    {photo?<img src={photo} alt="" draggable={false} onError={()=>setBroken(true)} />:<div className="poster-date"><span>{formatET(event.start_at,{month:"long"})}</span><b>{formatET(event.start_at,{day:"numeric"})}</b></div>}
+    {photo?<img src={photo} alt="" referrerPolicy="no-referrer" draggable={false} onError={()=>setBroken(true)} />:<div className="poster-date"><span>{formatET(event.start_at,{month:"long"})}</span><b>{formatET(event.start_at,{day:"numeric"})}</b></div>}
     <span className="deck-source">{event.url?.includes("ninerengage")?"Niner Engage":"Campus Events"}</span>
     {Math.abs(offset)>20&&<span className="swipe-intent">{offset>0?"Save":"Skip"}</span>}
    </div>
    <div className="deck-copy"><small>{formatET(event.start_at,{weekday:"long",month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"})}</small><h2>{event.title}</h2>
     {event.location&&<div className="place"><MapPin size={15}/>{event.location}</div>}
+    {hasFreeFood(event.title,event.description)&&<span className="free-food-tag">Free food</span>}
     {event.topics.length>0&&<div className="tags">{event.topics.map(t=><span key={t}>{t}</span>)}</div>}
     {interestMatch&&<details className="match-explanation" onPointerDown={e=>e.stopPropagation()}><summary>Why this event?</summary><p>{interestMatch}</p></details>}
     <button className="inline-action" onClick={details}>Event details <ArrowRight size={15}/></button>

@@ -39,12 +39,13 @@ import {CampusMapView} from "./CampusMap";
 import {SwipeDeck} from "./SwipeDeck";
 import {Schedule} from "./Schedule";
 import {Today, useHomeCommute} from "./Today";
-import {Dining,Facilities,Parking,Arrivals,CheckTime,News} from "./Widgets";
+import {Dining,Facilities,useDiningOccupancy} from "./Widgets";
 import {readCourses,storeCourses,useCampus,places,type Tab,type Course} from "./companion";
 import "./companion.css";
 import "./discovery.css";
-const tabs:Tab[]=["Today","Map","Campus","Dining","Schedule","Saved","About"];
-function currentTab():Tab{return tabs.find(t=>t.toLowerCase()===location.hash.slice(1))||"Today"}
+import {hasFreeFood} from "./eventPerks";
+const tabs:Tab[]=["Today","Map","Events","Dining","Schedule","Saved","About"];
+function currentTab():Tab{return tabs.find(t=>t.toLowerCase()===location.hash.slice(1))||(location.hash==="#campus"?"Events":"Today")}
 const resources = [
   ["Campus map", "Buildings and walking directions", "https://maps.charlotte.edu/", CampusMap],
   ["Niner Transit", "Bus routes and tracking", "https://pats.charlotte.edu/transportation/on-campus-transportation/niner-transit-bus-service/", Bus],
@@ -70,6 +71,7 @@ function EventRow({
   show:()=>void;
 }) {
   const url = event.url && /^https?:\/\//i.test(event.url) ? event.url : null;
+  const freeFood=hasFreeFood(event.title,event.description);
   const [failedImage, setFailedImage] = useState<string | null>(null);
   const image = event.image_url?.startsWith("https://") && event.image_url !== failedImage
     ? event.image_url : null;
@@ -102,6 +104,7 @@ function EventRow({
           <MapPin size={14} />
           {event.location || "Location not listed"}
         </div>
+        {freeFood&&<span className="free-food-tag">Free food</span>}
         {!!event.topics.length && (
           <div className="tags">
             {event.topics.map((t) => (
@@ -214,9 +217,10 @@ function App() {
   const mapReturn=useRef<Tab>("Today");
   function setTab(t:Tab){if(t==="Map"&&tab!=="Map")mapReturn.current=tab;switchTab(t);location.hash=t.toLowerCase();setNotice("");window.scrollTo({top:0})}
   useEffect(()=>{const sync=()=>{switchTab(currentTab());window.scrollTo({top:0})};window.addEventListener("hashchange",sync);return()=>window.removeEventListener("hashchange",sync)},[]);
-  const [section,setSection]=useState("Events"),[source,setSource]=useState("All sources");
+  const [source,setSource]=useState("All sources");
   const [mapMode,setMapMode]=useState("Places"),[category,setCategory]=useState("All"),[place,choose]=useState("");
   const [stop,setStop]=useState("7514"),commute=useHomeCommute();
+  const occupancy=useDiningOccupancy(tab==="Today"||tab==="Dining");
   const campus=useCampus(tab==="Today"&&commute.stop?commute.stop:stop);
   const [scheduleDay,setScheduleDay]=useState("");
   const [addingClass,setAddingClass]=useState(false);
@@ -234,7 +238,7 @@ function App() {
     setFilters({...initial,date,through:date});
     setSource("All sources");
     selectView("browse");
-    openTab("Campus");
+    openTab("Events");
   }
   function openCommute(mode:string){
     const pinned=mode==="Transit"?places.find(p=>p.id==="passio-"+commute.stop):places.find(p=>p.category==="Parking"&&p.name===commute.deck);
@@ -242,7 +246,7 @@ function App() {
     if(pinned)openPlace(pinned.id);
     else openMap(mode);
   }
-  function openTab(t:Tab){if(t==="Schedule"){setScheduleDay("");setAddingClass(false)}if(t==="Map"){openMap("Places");return}if(t==="Campus")setSection("Events");setTab(t)}
+  function openTab(t:Tab){if(t==="Schedule"){setScheduleDay("");setAddingClass(false)}if(t==="Map"){openMap("Places");return}setTab(t)}
   const busFeed=campus.value?.feeds.buses;
   const [filters, setFilters] = useState<Filters>(initial);
   const [view,setView]=useState<"discover"|"browse">(()=>{try{return localStorage.getItem("ninerday.discovery.view")==="browse"?"browse":"discover"}catch{return "discover"}});
@@ -257,8 +261,8 @@ function App() {
   const [notice, setNotice] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [search, setSearch] = useState<Search>({ state: "loading" });
-  const [discovering,enableDiscovery]=useState(tab==="Campus"&&section==="Events");
-  useEffect(()=>{if(tab==="Campus"&&section==="Events")enableDiscovery(true)},[tab,section]);
+  const [discovering,enableDiscovery]=useState(tab==="Events");
+  useEffect(()=>{if(tab==="Events")enableDiscovery(true)},[tab]);
   useEffect(() => {
     if(!discovering)return;
     let current = true;
@@ -312,7 +316,7 @@ function App() {
   }
   const rows =
     tab === "Saved" ? saved : search.state === "ready" ? search.events.filter(e=>source==="All sources"||(source==="Niner Engage"?e.url?.includes("ninerengage.charlotte.edu"):e.url?.includes("campusevents.charlotte.edu"))) : [];
-  const listRows=tab==="Campus"&&view==="browse"?[...new Map([...previousPages,...rows].map(e=>[e.event_id,e])).values()]:rows;
+  const listRows=tab==="Events"&&view==="browse"?[...new Map([...previousPages,...rows].map(e=>[e.event_id,e])).values()]:rows;
   const dismissed=new Set(reviewed.map(r=>r.event.event_id));
   const card=rows.find(e=>!dismissed.has(e.event_id)&&!saved.some(s=>s.event_id===e.event_id));
   const interestMatch=card?.topics.find(t=>filters.interests.some(i=>i===t));
@@ -329,7 +333,7 @@ function App() {
   }
   const nav = (
     [
-      ["Today", House], ["Map", CampusMap], ["Campus", Compass], ["Dining", Utensils], ["Schedule", CalendarDays],
+      ["Today", House], ["Events", Compass], ["Dining", Utensils], ["Map", CampusMap], ["Schedule", CalendarDays],
     ] as const
   ).map(([name, Icon]) => (
     <button
@@ -361,14 +365,12 @@ function App() {
         </div>
       </header>
       <main>
-        {tab==="Today"&&<Today findEvents={findEvents} openPlace={openPlace} campus={campus} courses={courses} saved={saved} commute={commute} schedule={showSchedule} openMap={openCommute} openEvent={setDetail}/>}
+        {tab==="Today"&&<Today occupancy={occupancy} openDining={()=>openTab("Dining")} discoverEvents={()=>{resetDeck();setFilters(initial);setSource("All sources");selectView("discover");openTab("Events")}} findEvents={findEvents} openPlace={openPlace} campus={campus} courses={courses} saved={saved} commute={commute} schedule={showSchedule} openMap={openCommute} openEvent={setDetail}/>}
         {tab==="Schedule"&&<Schedule initialDay={scheduleDay} adding={addingClass} courses={courses} update={updateCourses} onMap={openPlace}/>}
-        {tab==="Dining"&&<Dining campus={campus} openPlace={openPlace}/>}
+        {tab==="Dining"&&<Dining occupancy={occupancy} campus={campus} openPlace={openPlace}/>}
         {tab==="Map"&&<CampusMapView campus={campus} initialMode={mapMode} initialCategory={category} selected={place} choose={choose} stop={stop} setStop={setStop} close={()=>setTab(mapReturn.current)}/>}
-        {tab==="Campus"&&<><h1 className="page-title">Campus</h1><div className="seg">{["Events","Updates","Facilities","Resources"].map(name=><button key={name} aria-pressed={section===name} onClick={()=>setSection(name)}>{name}</button>)}</div>
-        {section==="Facilities"&&<><CheckTime campus={campus}/><Facilities campus={campus}/></>}
-        {section==="Updates"&&<><CheckTime campus={campus}/><h2>Parking &amp; Transportation</h2><News items={campus.value?.feeds.transitNews.ok?campus.value.feeds.transitNews.data:undefined}/><h2>Dining Services</h2><News items={campus.value?.feeds.diningNews.ok?campus.value.feeds.diningNews.data:undefined}/></>}</>}
-        {(tab === "Campus" && section==="Events") && (
+        {tab==="Events"&&<h1 className="page-title">Events</h1>}
+        {tab === "Events" && (
           <>
             <section className="interests" aria-label="Interests">
               <div className="section-line">
@@ -402,7 +404,7 @@ function App() {
             </section>
           </>
         )}
-        {((tab === "Campus" && section==="Events") || tab === "Saved") && (
+        {((tab === "Events") || tab === "Saved") && (
           <section
             className="results"
             aria-label={tab === "Saved" ? "Saved events" : "Ranked events"}
@@ -417,11 +419,11 @@ function App() {
                 </span>
               )}
             </div>
-            {(tab === "Campus" && section==="Events") && search.state === "loading" ? (
+            {(tab === "Events") && search.state === "loading" ? (
               <div role="status" className="state">
                 <span className="spinner" /> Finding events…
               </div>
-            ) : (tab === "Campus" && section==="Events") && search.state === "error" ? (
+            ) : (tab === "Events") && search.state === "error" ? (
               <div role="alert" className="state">
                 {search.message}
                 <Button
@@ -431,7 +433,7 @@ function App() {
                   Retry search
                 </Button>
               </div>
-            ) : tab==="Campus" && view==="discover" && (rows.length>0||batch.length>0) ? (
+            ) : tab==="Events" && view==="discover" && (rows.length>0||batch.length>0) ? (
               card?<SwipeDeck key={card.event_id} event={card} interestMatch={interestMatch?"You selected "+interestMatch+" as an interest. This event has that topic.":savedMatch?"Shares the "+savedMatch+" topic with one of your saved events.":undefined} details={()=>setDetail(card)} save={()=>swipe(card,true)} skip={()=>swipe(card,false)} undo={reviewed.length?undoSwipe:undefined}/>:
               <div className="state"><h3>You’re caught up</h3>{search.state==="ready"&&search.more&&batch.length+reviewed.length<=2000&&<Button onClick={()=>{setBatch([...new Set([...batch,...reviewed.map(r=>r.event.event_id)])]);setReviewed([])}}>Find more events</Button>}{reviewed.length>0&&<Button variant="outline" onClick={undoSwipe}>Undo last swipe</Button>}<Button variant="outline" onClick={()=>setTab("Saved")}>Open Saved</Button></div>
             ) : listRows.length === 0 ? (
@@ -442,7 +444,7 @@ function App() {
                 <Button
                   variant="outline"
                   onClick={() =>
-                    tab === "Saved" ? openTab("Campus") : setEditor(true)
+                    tab === "Saved" ? openTab("Events") : setEditor(true)
                   }
                 >
                   {tab === "Saved" ? "Discover events" : "Change filters"}
@@ -459,11 +461,11 @@ function App() {
                     toggle={() => toggle(event)}
                   />
                 ))}
-              </ol>{tab==="Campus"&&view==="browse"&&search.state==="ready"&&search.more&&listRows.length<=2000&&<Button variant="outline" onClick={()=>{setPreviousPages(listRows);setBatch(listRows.map(e=>e.event_id))}}>Show more events</Button>}</>
+              </ol>{tab==="Events"&&view==="browse"&&search.state==="ready"&&search.more&&listRows.length<=2000&&<Button variant="outline" onClick={()=>{setPreviousPages(listRows);setBatch(listRows.map(e=>e.event_id))}}>Show more events</Button>}</>
             )}
           </section>
         )}
-        {tab === "Campus" && section==="Resources" && (
+        {tab === "About" && (
           <section className="campus-tools" aria-labelledby="campus-heading">
             <h1 id="campus-heading">Around campus</h1>
             <div className="resource-list">
@@ -482,6 +484,7 @@ function App() {
             <span className="eyebrow">About</span>
             <h1>NinerDay</h1>
             <p>An unofficial student companion for UNC Charlotte, built by Group 13 for DTSC 3602.</p>
+            <Facilities campus={campus}/>
             <h2>Campus calendars</h2>
             <p>Listings come from Niner Engage and the UNC Charlotte Campus Events calendar. The guide checks for updates every ten minutes while in use. Open an event title for the organizer’s latest details.</p>
             {search.state === "ready" && Object.entries(search.sources).map(([source, stamp]) =>
@@ -494,7 +497,7 @@ function App() {
             </p>
           </article>
         )}
-        {detail&&<dialog className="event-dialog" ref={detailRef} onClose={()=>setDetail(null)}><div className="dialog-head"><span className="eyebrow">{detail.url?.includes("ninerengage")?"Niner Engage":"Campus Events"}</span><button aria-label="Close event" onClick={()=>setDetail(null)}><X size={20}/></button></div>{detail.image_url&&<img src={detail.image_url} alt="" onError={e=>{e.currentTarget.hidden=true}}/>}<h2>{detail.title}</h2><p>{formatET(detail.start_at,{weekday:"long",month:"long",day:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"})}</p><p>{detail.location||"Location not listed"}</p>{detail.description&&<p className="event-description">{detail.description}</p>}<div className="tags">{detail.topics.map(t=><span key={t}>{t}</span>)}</div><div className="actions"><Button onClick={()=>toggle(detail)}><Bookmark size={16}/>{saved.some(x=>x.event_id===detail.event_id)?"Unsave event":"Save event"}</Button>{detail.url&&/^https?:\/\//i.test(detail.url)&&<a href={detail.url} target="_blank" rel="noreferrer">Official event page ↗</a>}</div></dialog>}
+        {detail&&<dialog className="event-dialog" ref={detailRef} onClose={()=>setDetail(null)}><div className="dialog-head"><span className="eyebrow">{detail.url?.includes("ninerengage")?"Niner Engage":"Campus Events"}</span><button aria-label="Close event" onClick={()=>setDetail(null)}><X size={20}/></button></div>{detail.image_url?.startsWith("https://")&&<img src={detail.image_url} alt="" onError={e=>{e.currentTarget.hidden=true}}/>}<h2>{detail.title}</h2>{hasFreeFood(detail.title,detail.description)&&<span className="free-food-tag">Free food</span>}<p>{formatET(detail.start_at,{weekday:"long",month:"long",day:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"})}</p><p>{detail.location||"Location not listed"}</p>{detail.description&&<p className="event-description">{detail.description}</p>}<div className="tags">{detail.topics.map(t=><span key={t}>{t}</span>)}</div><div className="actions"><Button onClick={()=>toggle(detail)}><Bookmark size={16}/>{saved.some(x=>x.event_id===detail.event_id)?"Unsave event":"Save event"}</Button>{detail.url&&/^https?:\/\//i.test(detail.url)&&<a href={detail.url} target="_blank" rel="noreferrer">Official event page ↗</a>}</div></dialog>}
         {notice && (
           <div className="toast" role="status">
             {notice}

@@ -291,25 +291,27 @@ nav button:hover {
 }
 .event {
   display: grid;
-  grid-template-columns: 56px minmax(0, 1fr) 44px;
+  grid-template-columns: 96px minmax(0, 1fr) 44px;
   gap: 20px;
   align-items: start;
   border-bottom: 1px solid var(--rule);
   padding: 23px 0;
 }
 .event.with-image {
-  grid-template-columns: 128px minmax(0, 1fr) 44px;
+  grid-template-columns: 96px minmax(0, 1fr) 44px;
 }
 .event-photo {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 1;
   object-fit: cover;
   border-radius: 10px;
   background: #e9eddf;
 }
 .calendar {
+  aspect-ratio: 1;
+  align-content: center;
   background: #e9eddf;
   border: 1px solid #dce3d6;
   padding: 8px 4px;
@@ -574,7 +576,7 @@ dialog .primary {
   }
   .event {
     gap: 10px;
-    grid-template-columns: 43px minmax(0, 1fr) 36px;
+    grid-template-columns: clamp(66px, 21vw, 100px) minmax(0, 1fr) 36px;
     padding: 19px 0;
   }
   .event.with-image {

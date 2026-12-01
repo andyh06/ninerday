@@ -3,7 +3,7 @@ import {todayET} from "./api";
 import transitStops from "./transit-stops.json";
 import geography from "./campus-places.json";
 
-export type Tab = "Today" | "Map" | "Campus" | "Dining" | "Schedule" | "Saved" | "About";
+export type Tab = "Today" | "Map" | "Events" | "Dining" | "Schedule" | "Saved" | "About";
 export type Place = typeof geography.places[number];
 export const places:Place[]=[
  ...geography.places.filter(p=>p.category!=="Bus stops"),

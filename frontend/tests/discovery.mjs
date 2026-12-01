@@ -12,6 +12,7 @@ const fixture = {
   results: ["Campus coding workshop", "Student arts showcase"].map((title, i) => ({
     event_id: "ui-fixture-" + i,
     title,
+    description: i===0?"Complimentary refreshments are available.":"Gluten-free food is available for purchase.",
     start_at: "2099-01-02T16:00:00Z",
     location: "Student Union",
     url: "https://campusevents.charlotte.edu/",
@@ -131,7 +132,7 @@ try {
     await page.getByRole("link",{name:/Walking directions/}).waitFor();
     await page.getByRole("button",{name:"Exit map"}).click();
     await page.getByRole("button",{name:"Dining",exact:true}).click();
-    await page.getByText("8 AM – 4 PM",{exact:true}).waitFor();
+    await page.getByRole("link",{name:"Dining hours"}).first().waitFor();
     let menuAvailable=false;
     await page.route("**/api/live/menu?*",route=>route.fulfill(menuAvailable?
       {json:{periods:[],selected:"",stations:[{name:"Lunch",items:["Fixture meal"]}]}}:{status:503,body:""}));
@@ -159,6 +160,7 @@ try {
     await page.getByRole("button",{name:"For you",exact:true}).click();
     const first = fixture.results[0];
     await page.getByRole("article",{name:new RegExp(first.title.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"))}).waitFor();
+    await page.getByText("Free food",{exact:true}).waitFor();
     const card=page.locator(".swipe-card"); const boundsCard=await card.boundingBox();
     const sx=boundsCard.x+boundsCard.width/2, sy=boundsCard.y+48;
     await page.mouse.move(sx,sy);await page.mouse.down();await page.mouse.move(sx+100,sy,{steps:8});await page.mouse.up();
@@ -173,9 +175,9 @@ try {
     await page.waitForFunction(() => document.querySelector("img.event-photo")?.naturalWidth === 32);
     const missingPhoto = page.getByRole("listitem").filter({has:page.getByRole("heading",{name:fixture.results[1].title,exact:true})});
     await missingPhoto.locator("time.calendar").waitFor();
+    assert.equal(await missingPhoto.getByText("Free food",{exact:true}).count(),0);
     assert.equal(await page.title(),"NinerDay");
-    await page.getByRole("button",{name:"Campus",exact:true}).click();
-    await page.getByRole("button",{name:"Resources",exact:true}).click();
+    await page.getByRole("button",{name:"About NinerDay"}).click();
     assert.equal(await page.getByRole("region",{name:"Around campus"}).getByRole("link").count(),6);
     await page.getByRole("button",{name:"Events",exact:true}).click();
     await save.click();
