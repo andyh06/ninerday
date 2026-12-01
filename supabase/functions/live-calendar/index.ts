@@ -1,5 +1,7 @@
 import { XMLParser } from "npm:fast-xml-parser@4.5.3";
 
+import {discover} from "./ranking.mjs";
+
 const feeds = {
   campusevents: "https://campusevents.charlotte.edu/calendar.xml",
   ninerengage: "https://ninerengage.charlotte.edu/events.rss",
@@ -101,11 +103,24 @@ Deno.serve(async req=>{
     !interests.every(i=>Object.hasOwn(terms,i))||typeof free_text!=="string"||free_text.length>1000||
     !Array.isArray(saved_ids)||saved_ids.length>50||!saved_ids.every(i=>typeof i==="string"&&/^[a-zA-Z0-9_-]{1,128}$/.test(i))||
     (as_of!==undefined && (typeof as_of!=="string" || !Number.isFinite(Date.parse(as_of))))) return json({error:"Invalid search"},422);
+  const {view,until,seen_ids=[]}=input||{};
+  if((view!==undefined && !["discover","browse"].includes(view)) ||
+    (until!=null && (typeof until!=="string" || !Number.isFinite(Date.parse(until)) || Date.parse(until)<=Date.parse(as_of))) ||
+    !Array.isArray(seen_ids)||seen_ids.length>2000||!seen_ids.every(i=>typeof i==="string"&&/^[a-zA-Z0-9_-]{1,128}$/.test(i)))
+    return json({error:"Invalid discovery filters"},422);
   const start=Math.max(Date.now(),as_of?Date.parse(as_of):0);
   try {
     const claims=await rpc("d5_claim_feeds",{});
     const refreshed=await Promise.allSettled(claims.map(refresh));
     for(const result of refreshed) if(result.status==="rejected") console.error(String(result.reason));
+    if(view){
+      const startISO=new Date(start).toISOString();
+      const snapshot=await rpc("d5_discovery_catalog",{starts_at:startISO,saved:saved_ids});
+      if(!Object.keys(snapshot.sources).length)return json({error:"Calendar temporarily unavailable"},503);
+      const savedById=new Map(snapshot.saved.map(e=>[e.id,e]));
+      const history=saved_ids.map(id=>savedById.get(id)).filter(Boolean);
+      return json({...discover(snapshot.events,history,{view,until,seen_ids,as_of:startISO,interests,free_text,saved_ids,source,limit}),sources:snapshot.sources});
+    }
     const snapshot=await rpc("d5_current_window",{starts_at:new Date(start).toISOString(),saved:[]});
     if(!Object.keys(snapshot.sources).length) return json({error:"Calendar temporarily unavailable"},503);
     const seen=new Set();

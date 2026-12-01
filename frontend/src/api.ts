@@ -28,12 +28,14 @@ export type Filters = {
   interests: Topic[];
   free_text: string;
   date: string;
+  through:string;
   limit: number;
 };
 export const initial: Filters = {
   interests: [],
   free_text: "",
-  date: todayET(),
+  date: "",
+  through:"",
   limit: 10,
 };
 const eastern = "America/New_York";
@@ -48,30 +50,24 @@ export function midnightET(date: string) {
   const hour = Number(formatET(anchor, { hour: "2-digit", hourCycle: "h23" }));
   return new Date(Date.parse(anchor) - hour * 3600000).toISOString();
 }
-export function windowLabel(date: string) {
-  const start = midnightET(date);
-  const end = new Date(Date.parse(start) + 14 * 86400000 - 1).toISOString();
-  return (
-    formatET(start, { month: "short", day: "numeric" }) +
-    " – " +
-    formatET(end, { month: "short", day: "numeric", year: "numeric" })
-  );
-}
 export async function recommend(
-  filters: Filters,
-  ids: string[],
-  signal: AbortSignal,
-  source?:string,
-): Promise<{events: CampusEvent[], mode: "model" | "calendar", sources: Record<string,string>}> {
+  filters: Filters, ids: string[], signal: AbortSignal, source?:string,
+  view:"discover"|"browse"="discover", seen:string[]=[]
+): Promise<{events: CampusEvent[], mode: "model" | "calendar", sources: Record<string,string>, more:boolean}> {
+  let until:string|undefined;
+  if(filters.through){
+    const next=new Date(filters.through+"T12:00:00Z");next.setUTCDate(next.getUTCDate()+1);
+    until=midnightET(next.toISOString().slice(0,10));
+  }
   const res = await fetch("/api/live/recommendations", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     signal,
     body: JSON.stringify({
-      source,
+      source, view, until, seen_ids:seen,
       interests: filters.interests,
       free_text: filters.free_text,
-      as_of: new Date(Math.max(Date.now(), Date.parse(midnightET(filters.date)))).toISOString(),
+      as_of: new Date(Math.max(Date.now(), filters.date?Date.parse(midnightET(filters.date)):0)).toISOString(),
       limit: filters.limit,
       saved_ids: ids,
     }),
@@ -85,7 +81,7 @@ export async function recommend(
   const body = await res.json();
   if (!Array.isArray(body.results))
     throw new Error("The event service returned an unreadable response.");
-  return {events:body.results, mode:body.mode === "model" ? "model" : "calendar", sources:body.sources || {}};
+  return {events:body.results, more:body.has_more===true, mode:body.mode === "model" ? "model" : "calendar", sources:body.sources || {}};
 }
 
 export const storageKey = "charlotte-event-guide.saved.v1";

@@ -77,3 +77,13 @@ The Vercel function at `GET /api/live/campus` reads UNC Charlotte Parking Availa
 Dining-hall menus are requested on demand via `GET /api/live/menu?hall=sovi` or `hall=207`. Dine on Campus can decline server requests. A failed lookup shows an unavailable state with retry. Current classroom vacancy and facility headcounts require a permitted source. The map identifies buildings and study spaces without making room availability claims. Dining hall exterior photographs are from UNC Charlotte Dining Services. The library café hours, closures and dining news have independent sources.
 
 To verify, open Today, select a parking or transit widget, compare the reading in Map, select a different bus stop, and search for a building. Add a recurring class under Schedule, reload and confirm its details. Open Campus → Events, choose each calendar and check that event details show the correct source. The existing `npm run test:ui` command in `frontend` exercises the companion and event flows on desktop and mobile.
+
+### Swipe discovery and map
+
+Campus → Events opens a swipe deck. Swipe right to save, swipe left to skip, or use the buttons and keyboard arrows. Undo restores the last card in the current batch. List switches to chronological browsing. Both views default to all upcoming published dates, with optional inclusive Eastern start and end dates. The fitted model ranks the near-term candidate pool using the original 14-day evaluation horizon. Later matches follow in calendar order.
+
+Apply `database/discovery.sql` after the existing live schema. Deploy the entire `supabase/functions/live-calendar` folder, including `ranking.mjs` and `weights.json`. Discovery can serve the learned features, standardization and logistic coefficients in the Edge Function if the live Modal model endpoint is unavailable. The historical Modal API retains its existing contract. To reproduce the server-side parameter file from the original artifact, run `python database/export_ranker.py > supabase/functions/live-calendar/weights.json`. This reads the fitted artifact without training.
+
+Run `node tests/discovery-ranking.mjs` from the repository root in the project Python environment to verify rank and score parity on the three existing serving cases.
+
+The map fills the viewport. 51 in-area stop pins use Passio GO’s published coordinates and prediction IDs for agency 1053. Search by campus place name, tap a pin, or toggle layers individually. Local polygon overlays use 172 published features from UNC Charlotte Facilities' campus GIS layers 1, 2, 3, 501, 502 and 503. Street tiles require a connection. The colored parking bars indicate percentage available, with red below 15%, amber below 40%, and green at 40% and above.

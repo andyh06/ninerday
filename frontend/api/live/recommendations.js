@@ -14,13 +14,20 @@ export default async function handler(req, res) {
       signal:AbortSignal.timeout(28000)});
     if (!feed.ok) return res.status(feed.status === 422 ? 422 : 503).json({error:"Calendar request failed"});
     const listing = await feed.json();
-    if (req.body?.source) return res.status(200).json(listing);
+    if (req.body?.source || req.body?.view==="browse" || req.body?.until || req.body?.seen_ids?.length) return res.status(200).json(listing);
     try {
-      const input = {...JSON.parse(body), as_of:listing.as_of};
+      const {view,until,seen_ids,...profile}=JSON.parse(body);
+      const input = {...profile, as_of:listing.as_of};
       const ranked = await fetch(model, {method:"POST", body:JSON.stringify(input), headers, signal:AbortSignal.timeout(7000)});
       if (ranked.ok) {
         const result = await ranked.json();
-        if (result.mode === "model" && Array.isArray(result.results)) return res.status(200).json(result);
+        if (result.mode === "model" && Array.isArray(result.results)) {
+          if(view!=="discover")return res.status(200).json(result);
+          const ids=new Set(result.results.map(e=>e.event_id));
+          const details=new Map(listing.results.map(e=>[e.event_id,e]));
+          const blended=[...result.results.map(e=>({...details.get(e.event_id),...e})),...listing.results.filter(e=>!ids.has(e.event_id))];
+          return res.status(200).json({...listing,results:blended.slice(0,input.limit||10)});
+        }
       }
     } catch { /* Show current, date-ordered calendar results during a model outage. */ }
     return res.status(200).json(listing);

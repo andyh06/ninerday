@@ -16,6 +16,7 @@ const mime = {
   ".html": "text/html",
   ".css": "text/css",
   ".js": "text/javascript",
+  ".json": "application/json",
 };
 const server = createServer(async (req, res) => {
   const path = new URL(req.url, "http://localhost").pathname;
@@ -84,6 +85,15 @@ try {
     await page.getByRole("heading",{name:"Parking decks"}).waitFor();
     await page.getByRole("button",{name:"Transit",exact:true}).click();
     await page.getByText("3 min",{exact:true}).waitFor();
+    const bounds=await page.locator(".map-canvas").boundingBox();
+    assert.equal(bounds.width,width);assert.equal(bounds.height,844);
+    await page.getByRole("button",{name:"Map layers"}).click();
+    const diningLayer=page.getByRole("button",{name:"Dining & cafés"});await diningLayer.click();
+    assert.equal(await diningLayer.getAttribute("aria-pressed"),"true");
+    await page.getByRole("searchbox",{name:"Find a place"}).fill("Atkins");
+    await page.locator(".map-results button").first().click();
+    await page.getByRole("link",{name:/Walking directions/}).waitFor();
+    await page.getByRole("button",{name:"Exit map"}).click();
     await page.getByRole("button",{name:"Dining",exact:true}).click();
     await page.getByText("8 AM – 4 PM",{exact:true}).waitFor();
     await page.getByRole("button",{name:"Schedule",exact:true}).click();
@@ -99,6 +109,14 @@ try {
     mode = "ok";
     await pending.fulfill({ json: fixture });
     const first = fixture.results[0];
+    await page.getByRole("article",{name:new RegExp(first.title.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"))}).waitFor();
+    const card=page.locator(".swipe-card"); const boundsCard=await card.boundingBox();
+    const sx=boundsCard.x+boundsCard.width/2, sy=boundsCard.y+48;
+    await page.mouse.move(sx,sy);await page.mouse.down();await page.mouse.move(sx+100,sy,{steps:8});await page.mouse.up();
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("charlotte-event-guide.saved.v1"))[0].event_id),first.event_id);
+    await page.getByRole("button",{name:"Undo last swipe"}).click();
+    await card.press("ArrowLeft");await page.getByRole("button",{name:"Undo last swipe"}).click();
+    await page.getByRole("button",{name:"List",exact:true}).click();
     const save = page.getByRole("button", {
       name: "Save " + first.title,
       exact: true,
@@ -137,7 +155,7 @@ try {
     await page.getByLabel("What are you looking for?").fill("coding");
     mode = "empty";
     await page.getByRole("button", { name: "Show events" }).click();
-    await page.getByText("No events match this window.").waitFor();
+    await page.getByText("No events match these filters.").waitFor();
     assert.equal(last.limit, 3);
     assert.equal(last.free_text, "coding");
     assert.equal(last.as_of, "2099-01-01T05:00:00.000Z");
@@ -172,7 +190,7 @@ try {
     console.log(
       "PASS isolated Chromium UI " +
         width +
-        "px: NinerDay Today widgets, live parking and bus fixtures, dining, timetable persistence, tab navigation, campus resources, organizer photo, missing-photo fallback, loading, ranked results, save, reload, saved_ids, unsave, validation, custom search, empty, 422, 503, offline, timeout, retry, layout",
+        "px: full-screen campus map, layer switch, place search, swipe-to-save, swipe undo, keyboard skip, NinerDay Today widgets, live parking and bus fixtures, dining, timetable persistence, tab navigation, campus resources, organizer photo, missing-photo fallback, loading, ranked results, save, reload, saved_ids, unsave, validation, custom search, empty, 422, 503, offline, timeout, retry, layout",
     );
     await context.close();
   }

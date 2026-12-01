@@ -1,3 +1,4 @@
+import {Availability} from "./Availability";
 import {Menu} from "./Menu";
 import {useState} from "react";
 import {ArrowRight,BusFront,CarFront,LibraryBig,Coffee,Utensils,BookOpen,MapPin,CalendarDays,RefreshCw} from "lucide-react";
@@ -18,7 +19,7 @@ export function Arrivals({campus,stop,setStop}:{campus:CampusState,stop:string,s
 }
 export function Parking({campus}:{campus:CampusState}){
  const f=campus.value?.feeds.parking;
- return <><h2>Parking decks</h2>{f?.ok?<ul className="readings">{f.data.map(d=><li key={d.name}><span>{d.name}</span><strong>{d.percent===null?"Unavailable":d.percent+"% available"}</strong></li>)}</ul>:<p>{pending(campus)}</p>}</>
+ return <><h2>Parking decks</h2>{f?.ok?<ul className="readings">{f.data.map(d=><li key={d.name}><span>{d.name}</span><Availability percent={d.percent}/></li>)}</ul>:<p>{pending(campus)}</p>}</>
 }
 export function Facilities({campus}:{campus:CampusState}){
  const f=campus.value?.feeds;
@@ -53,6 +54,6 @@ export function Home({campus,courses,events,eventStatus,open,openMap,openFacilit
  <div className="home-grid"><section className="next-class"><span><CalendarDays size={16}/> Up next</span><h2>{next?next.name:"Your next class"}</h2><p>{next?(next.inProgress?"In progress":formatET(next.date+"T12:00:00Z",{weekday:"short",month:"short",day:"numeric"})+" · "+clockLabel(next.start))+" · "+next.building+" "+next.room:courses.length?"No classes in the next two weeks.":"Add your classes to see what’s next."}</p><button onClick={()=>open("Schedule")}>{next||courses.length?"View schedule":"Add a class"} <ArrowRight size={16}/></button></section>
  <section className="home-highlight"><span className="eyebrow">Campus highlight</span>{first?<button onClick={()=>openEvent(first)}>{first.image_url&&<img src={first.image_url} alt="" onError={e=>{e.currentTarget.hidden=true}}/>}<div><small>{formatET(first.start_at,{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}</small><strong>{first.title}</strong></div><ArrowRight size={17}/></button>:<p>{eventStatus==="loading"?"Finding events…":eventStatus==="error"?"Campus events unavailable.":"No upcoming events in this window."}</p>}</section></div>
  <div className="section-line status-title"><h2>Campus right now</h2><CheckTime campus={campus}/></div>
- <div className="widget-grid">{widgets.map(w=><button className="live-widget" key={w.name} onClick={w.action}><span><w.icon size={20}/>{w.name}</span><strong>{w.value}</strong><small>{w.detail}</small></button>)}</div>
+ <div className="widget-grid">{widgets.map(w=><button className="live-widget" key={w.name} onClick={w.action}><span><w.icon size={20}/>{w.name}</span>{w.name==="Parking"?<Availability percent={deck?.percent??null}/>:<strong>{w.value}</strong>}<small>{w.detail}</small></button>)}</div>
  <div className="shortcuts"><Button variant="outline" onClick={()=>openMap("Study spaces")}><BookOpen size={16}/> Find a study space</Button><Button variant="outline" onClick={()=>openMap("Classrooms")}><MapPin size={16}/> Find a classroom</Button><Button variant="outline" onClick={()=>open("Campus")}><CalendarDays size={16}/> Browse campus events</Button></div></>;
 }

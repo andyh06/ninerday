@@ -1,3 +1,4 @@
+import transitStops from "../../src/transit-stops.json" with {type:"json"};
 // Each public source fails independently so a delayed provider cannot clear the other widgets.
 const et = "America/New_York";
 const campusDate = date => new Intl.DateTimeFormat("en-CA", {timeZone:et, year:"numeric",month:"2-digit",day:"2-digit"}).format(date);
@@ -26,7 +27,7 @@ async function buses(){
   return Object.values(data.buses).map(list=>list?.[0]).filter(v=>v?.userId==="1053" && !Number(v.outdated) && !Number(v.outOfService) && Number(v.latitude)>35 && Number(v.latitude)<36 && Number(v.longitude)<-80 && Number(v.longitude)>-81)
     .map(v=>({id:String(v.busId),name:v.busName,route:v.route,lat:Number(v.latitude),lng:Number(v.longitude),reported:v.created}));
 }
-const stops={"7514":"Student Union West","7530":"Student Union East","7512":"Fretwell North","7521":"Robinson Hall South","7533":"Martin Hall","7534":"Lot 6","7536":"East Deck 2"};
+const stops=Object.fromEntries(transitStops.map(stop=>[stop.id,stop.name]));
 async function arrivals(stop,now){
   const data=await source(passio+"eta=3&userId=1053&stopIds="+stop);
   if(!data.ETAs || typeof data.ETAs!=="object") throw Error("Missing predictions");

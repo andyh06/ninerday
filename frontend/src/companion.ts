@@ -1,10 +1,14 @@
 import {useEffect,useState} from "react";
 import {todayET} from "./api";
+import transitStops from "./transit-stops.json";
 import geography from "./campus-places.json";
 
 export type Tab = "Today" | "Map" | "Campus" | "Dining" | "Schedule" | "Saved" | "About";
 export type Place = typeof geography.places[number];
-export const places=geography.places;
+export const places:Place[]=[
+ ...geography.places.filter(p=>p.category!=="Bus stops"),
+ ...transitStops.map(p=>({id:"passio-"+p.id,name:p.name,category:"Bus stops",note:"Niner Transit",lat:p.lat,lng:p.lng,aliases:[]})),
+];
 export const routes=geography.routes;
 export type Course={id:string,name:string,title:string,building:string,room:string,days:number[],start:string,end:string,termStart:string,termEnd:string};
 type Core={validateClass:(c:Course)=>boolean;overlaps:(a:Course,b:Course)=>boolean;addDays:(date:string,n:number)=>string;weekday:(date:string)=>number;classesOnDate:(c:Course[],date:string)=>Course[];nextClass:(c:Course[])=>Course & {date:string,inProgress:boolean}|null;calendar:(c:Course[])=>string};
