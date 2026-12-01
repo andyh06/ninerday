@@ -1,7 +1,7 @@
 import {useEffect,useMemo,useRef,useState} from "react";
-import {ArrowLeft,ArrowUpRight,BookOpen,Building2,BusFront,CarFront,Check,ChevronRight,Utensils,GraduationCap,Layers,LocateFixed,MapPin,Minus,Plus,Printer,Route,Search,X} from "lucide-react";
+import {ArrowLeft,ArrowUpRight,BookOpen,BedDouble,Building2,BusFront,CarFront,Check,ChevronRight,Utensils,GraduationCap,Layers,LocateFixed,MapPin,Minus,Plus,Printer,Route,Search,X} from "lucide-react";
 import iconArt from "./map-icons.json";
-import {places,routes,type Bus,type CampusState,type Place} from "./companion";
+import {places,routes,buildingCalendar,type Bus,type CampusState,type Place} from "./companion";
 import {Availability} from "./Availability";
 import {Arrivals,CheckTime} from "./Widgets";
 
@@ -12,6 +12,7 @@ declare global{interface Window{L?:Leaflet}}
 const layers=[
  {id:"Buildings",name:"Buildings",icon:Building2,color:"#346e65"},
  {id:"Classrooms",name:"Academic buildings",icon:GraduationCap,color:"#29629a"},
+ {id:"Housing",name:"Residence halls",icon:BedDouble,color:"#785538"},
  {id:"Dining",name:"Dining & cafés",icon:Utensils,color:"#ab501f"},
  {id:"Parking",name:"Parking decks",icon:CarFront,color:"#50629d"},
  {id:"Bus stops",name:"Bus stops",icon:BusFront,color:"#036d72"},
@@ -20,7 +21,7 @@ const layers=[
  {id:"Study spaces",name:"Study spaces",icon:BookOpen,color:"#825720"},
  {id:"Printing",name:"Printing",icon:Printer,color:"#6e527d"},
 ] as const;
-const defaultLayers=["Buildings","Classrooms","Dining","Study spaces","Parking"];
+const defaultLayers=["Buildings","Housing","Classrooms","Dining","Study spaces","Parking"];
 const noBuses:Bus[]=[];
 function tooltip(text:string){const span=document.createElement("span");span.textContent=text;return span}
 const pinArt=new Map(Object.entries(iconArt));
@@ -62,7 +63,7 @@ export function CampusMapView({campus,initialMode,initialCategory,selected,choos
    for(const p of places.filter(p=>enabled.includes(p.category)||p.id===selected)){
      const style=layers.find(l=>l.id===p.category);if(!style)continue;
      const active=p.id===selected;
-     const small=!active&&zoom<17&&(p.category==="Classrooms"||p.category==="Buildings");
+     const small=!active&&zoom<17&&(p.category==="Classrooms"||p.category==="Buildings"||p.category==="Housing");
      const icon=L.divIcon({html:'<span class="pin-shape" style="--pin:'+style.color+'">'+(small?'':pinArt.get(style.id==="Dining"&&/(starbucks|coffee|cup|caf[ée])/i.test(p.name)?"Cafe":style.id==="Dining"&&/\bmarket\b/i.test(p.name)?"Market":style.id))+'</span>',className:'campus-pin'+(active?' chosen':'')+(small?' compact':''),iconSize:small?[13,13]:[30,30],iconAnchor:small?[6,6]:[15,15]});
      L.marker([p.lat,p.lng],{icon,title:p.name,alt:p.name,zIndexOffset:active?1500:small?-200:0}).bindTooltip(tooltip(p.name),{direction:"top",offset:[0,-12]}).on("click",()=>chooseRef.current(p.id)).addTo(g);
    }
@@ -101,7 +102,8 @@ export function CampusMapView({campus,initialMode,initialCategory,selected,choos
      <div className="map-detail-actions"><a href={`https://www.google.com/maps/dir/?api=1&destination=${current.lat},${current.lng}&travelmode=walking`} target="_blank" rel="noreferrer">Walking directions <ArrowUpRight size={16}/></a>
      {current.category==="Bus stops"&&(stopId?<div className="map-arrivals"><strong>Arrivals</strong>{stop===stopId?<Arrivals campus={campus} stop={stopId}/>:<p>Checking arrivals…</p>}</div>:<small>Arrival times unavailable for this stop.</small>)}
      {current.category==="Study spaces"&&<a href="https://atkinsreservations.charlotte.edu/" target="_blank" rel="noreferrer">Study rooms ↗</a>}
-     {current.category==="Classrooms"&&<a href="https://25live.charlotte.edu/" target="_blank" rel="noreferrer">Room schedule ↗</a>}</div></>}
+     {buildingCalendar(current)&&<a href={buildingCalendar(current)} target="_blank" rel="noreferrer">Building calendar ↗</a>}
+     {current.category==="Classrooms"&&!buildingCalendar(current)&&<a href="https://25live.collegenet.com/pro/uncc#!/home/search/location" target="_blank" rel="noreferrer">Room schedule ↗</a>}</div></>}
     {bus&&<p>Bus {bus.name} · Reported {bus.reported}</p>}
    </div>}
  </section>

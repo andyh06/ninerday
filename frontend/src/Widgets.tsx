@@ -2,7 +2,7 @@ import {Availability} from "./Availability";
 import {Menu} from "./Menu";
 import {useEffect,useState} from "react";
 import {ArrowRight,ArrowUpRight,BookOpen,Coffee,MapPin,RefreshCw,Utensils} from "lucide-react";
-import {type CampusState,type Story,places} from "./companion";
+import {type CampusState,type Story,places,atkinsCalendar} from "./companion";
 import {formatET} from "./api";
 
 export function CheckTime({campus}:{campus:CampusState}){
@@ -59,7 +59,7 @@ function HallOccupancy({data,hall}:{data:Occupancy;hall:typeof halls[number]}){
 export function CampusSnapshot({campus,openDining,occupancy}:{campus:CampusState;openDining:()=>void;occupancy:Occupancy}){
  const library=campus.value?.feeds.library;
  return <section className="nd-snapshot" aria-labelledby="snapshot-title">
-   <div className="nd-section"><h2 id="snapshot-title">Around campus</h2><button onClick={openDining}>Dining <ArrowRight size={16}/></button></div>
+   <div className="nd-section"><h2 id="snapshot-title">Around campus</h2><button onClick={openDining}>All dining <ArrowRight size={16}/></button></div>
    <div className="nd-snapshot-grid">
     {halls.map(hall=><article key={hall.id}><Utensils size={18}/><h3>{hall.name}</h3>
       <HallOccupancy data={occupancy} hall={hall}/>
@@ -68,6 +68,7 @@ export function CampusSnapshot({campus,openDining,occupancy}:{campus:CampusState
     <article><BookOpen size={18}/><h3>Atkins Library</h3><strong>{library?.ok?library.data.label:pending(campus)}</strong>
       <small>Live occupancy unavailable</small>
       <a href="https://atkinsreservations.charlotte.edu/" target="_blank" rel="noreferrer">Study rooms <ArrowUpRight size={13}/></a>
+      <a href={atkinsCalendar} target="_blank" rel="noreferrer">Building calendar <ArrowUpRight size={13}/></a>
     </article>
    </div>
  </section>;

@@ -9,7 +9,7 @@ An unofficial UNC Charlotte student companion for campus events, dining, transit
 | **Today** | See dining and library information alongside your agenda and pinned commute. Tap **Find an event with AI** to open personalized discovery. |
 | **Events** | Browse by date, get recommendations, or swipe to save an event. |
 | **Dining** | See live counts and open official hours for SoVi and Social 704. Check menus when the provider responds. |
-| **Map** | Find a campus building, parking deck, or bus stop. |
+| **Map** | Find a residence hall, parking deck, or bus stop. Selecting a stop shows arrivals. |
 | **Schedule** | Add recurring classes and open building directions. |
 
 ## How event recommendations work
@@ -20,7 +20,7 @@ The Events tab pulls current listings from UNC Charlotte Campus Events and Niner
 
 ## Campus data
 
-Dine On Campus publishes dining and Library Café hours. Live dining counts come from the public Safe Space displays for SoVi and Social 704. Dine On Campus blocked the server request for hours during verification, so dining and Library Café hours open at the official source. Atkins Library building hours come from Atkins. A public live headcount feed for Atkins is still unverified. Bus positions and predictions come from Passio, and parking availability comes from UNC Charlotte. The app distinguishes reported data and links to provider pages.
+Dine On Campus publishes dining and Library Café hours. Live dining counts come from the public Safe Space displays for SoVi and Social 704. Dine On Campus blocked the server request for hours during verification, so dining and Library Café hours open at the official source. Atkins Library building hours come from Atkins. Residence hall pins use the official [campus housing layer](https://maps.charlotte.edu/prodgis/3). The Atkins card and map pin link to its public 25Live building calendar. A public live headcount feed for Atkins is still unverified. Bus positions and predictions come from Passio, and parking availability comes from UNC Charlotte. The app distinguishes reported data and links to provider pages.
 
 ## Run locally
 
