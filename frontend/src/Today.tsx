@@ -1,5 +1,5 @@
 import {useState} from "react";
-import {ArrowRight, BusFront, CalendarDays, CarFront, ChevronRight, Compass, Map, Plus, Pin, Sparkles} from "lucide-react";
+import {ArrowRight, BusFront, CalendarDays, CarFront, ChevronLeft, ChevronRight, Compass, Map, Plus, Pin, Sparkles} from "lucide-react";
 import {Availability} from "./Availability";
 import {CheckTime,CampusSnapshot,type useDiningOccupancy} from "./Widgets";
 import {core, places, clockLabel, type CampusState, type Course} from "./companion";
@@ -70,38 +70,61 @@ function CommutePanel({campus,commute,openMap}:Pick<Props,"campus"|"commute"|"op
 }
 
 export function Today({favorites,campus,courses,saved,commute,occupancy,findEvents,discoverEvents,openMap,openEvent,schedule,openPlace}:Props){
-  const [offset,setOffset]=useState(0);
-  const today=todayET(), date=core.addDays(today,offset), now=new Date();
+  const today=todayET(), now=new Date();
+  const [date,setDate]=useState(today);
+  const offset=Math.round((Date.parse(date)-Date.parse(today))/86400000);
+  const weekStart=core.addDays(today,Math.floor(offset/7)*7);
+  const weekEnd=core.addDays(weekStart,6);
   const currentTime=shortTime(now.toISOString());
   const savedDays=new Set(saved.filter(e=>Date.parse(e.start_at)>=now.getTime()).map(e=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(e.start_at))));
   const start=Date.parse(midnightET(date)),end=Date.parse(midnightET(core.addDays(date,1)));
   const classes=core.classesOnDate(courses,date)
-    .filter(c=>offset>0||c.end>currentTime)
+    .filter(c=>offset!==0||c.end>currentTime)
     .map(c=>({key:"c-"+c.id,title:c.name,place:[c.building,c.room].filter(Boolean).join(" · "),time:c.start,
       kind:offset===0&&c.start<=currentTime?"In class":"Class", action:()=>schedule(date,false)}));
-  const events=saved.filter(e=>{const when=Date.parse(e.start_at);return when>=Math.max(start,now.getTime())&&when<end})
+  const events=saved.filter(e=>{const when=Date.parse(e.start_at);return when>=(offset===0?now.getTime():start)&&when<end})
     .map(e=>({key:"e-"+e.event_id,title:e.title,place:e.location||"",time:shortTime(e.start_at),kind:"Saved event",action:()=>openEvent(e)}));
   const agenda=[...classes,...events].sort((a,b)=>a.time.localeCompare(b.time)||a.title.localeCompare(b.title));
   const next=agenda[0];
   const nextCourse=classes.find(c=>c.key===next?.key);
   const course=nextCourse&&courses.find(c=>"c-"+c.id===nextCourse.key);
   const building=course&&places.find(p=>p.name===course.building);
-  const nextDay=offset===0&&!next?Array.from({length:7},(_,i)=>core.addDays(today,i+1))
-    .find(d=>savedDays.has(d)||core.classesOnDate(courses,d).length):undefined;
+  const nextDay=offset===0&&!next?[
+    ...savedDays,
+    ...courses.flatMap(c=>{
+      const startDate=c.termStart>today?c.termStart:core.addDays(today,1);
+      return Array.from({length:7},(_,i)=>core.addDays(startDate,i))
+        .filter(day=>core.classesOnDate([c],day).length>0);
+    })
+  ].filter(day=>day>today).sort()[0]:undefined;
   const heading=offset===0?"Today":offset===1?"Tomorrow":dayLabel(date,{weekday:"long"});
+  const agendaCard=<section className="nd-next"><div aria-hidden="true" className="nd-date-stamp"><small>{dayLabel(date,{month:"short"})}</small><b>{Number(date.slice(-2))}</b></div><div className="nd-kicker"><CalendarDays size={16}/>{next?(next.kind==="In class"?"In progress":"Up next"):"My agenda"}</div>
+        <h2>{next?.title||(offset===0?"Your day is open":"Nothing planned")}</h2>
+        <p>{next?[next.kind,clockLabel(next.time)+" ET",next.place].filter(Boolean).join(" · "):"Your classes and saved events appear here."}</p>
+        <div className="nd-actions">{next?<button onClick={next.action}>{next.kind==="Saved event"?"Event details":"View schedule"} <ArrowRight size={16}/></button>:<button onClick={()=>schedule(date,true)}><Plus size={16}/> Add a class</button>}{building&&<button onClick={()=>openPlace(building.id)}><Map size={16}/> Locate class</button>}</div>
+      </section>;
   return <div className="nd-home">
     <div className="nd-heading"><div><p>{dayLabel(date,{month:"long",year:"numeric"})}</p><h1>{heading}</h1></div>{next&&<button className="nd-round" aria-label="Add a class to this day" onClick={()=>schedule(date,true)}><Plus size={24}/></button>}</div>
+    <div className="nd-calendar">
+      <div className="nd-week-tools">
+        <button aria-label="Previous week" onClick={()=>setDate(core.addDays(date,-7))}><ChevronLeft size={19}/></button>
+        <span aria-live="polite">{dayLabel(weekStart,{month:"short",day:"numeric"})} – {dayLabel(weekEnd,{...(weekEnd.slice(0,7)!==weekStart.slice(0,7)?{month:"short"}:{}),day:"numeric"})}</span>
+        <button aria-label="Next week" onClick={()=>setDate(core.addDays(date,7))}><ChevronRight size={19}/></button>
+        <label className="nd-jump"><CalendarDays size={16}/><span>Jump to date</span><input type="date" aria-label="Jump to date" value={date} onChange={e=>{if(e.target.value&&e.target.value.length===10)setDate(e.target.value)}}/></label>
+      </div>
     <div className="nd-week" role="group" aria-label="Choose an agenda day">{Array.from({length:7},(_,i)=>{
-      const d=core.addDays(today,i);
-      const planned=savedDays.has(d)||core.classesOnDate(courses,d).some(c=>i>0||c.end>currentTime);
-      return <button key={d} data-planned={planned} aria-pressed={i===offset} aria-label={dayLabel(d,{weekday:"long",month:"long",day:"numeric"})+(planned?", plans scheduled":"")} onClick={()=>setOffset(i)}><small>{dayLabel(d,{weekday:"short"})}</small><b>{Number(d.slice(-2))}</b></button>;
+      const d=core.addDays(weekStart,i);
+      const planned=savedDays.has(d)||core.classesOnDate(courses,d).some(c=>d!==today||c.end>currentTime);
+      return <button key={d} data-planned={planned} aria-pressed={d===date} aria-label={dayLabel(d,{weekday:"long",month:"long",day:"numeric"})+(planned?", plans scheduled":"")} onClick={()=>setDate(d)}><small>{dayLabel(d,{weekday:"short"})}</small><b>{Number(d.slice(-2))}</b></button>;
     })}</div>
+    </div>
+    {next&&<div className="nd-current-plan">{agendaCard}</div>}
     <button className="nd-discover" onClick={discoverEvents} aria-labelledby="nd-discover-title" aria-describedby="nd-discover-text">
       <span className="nd-discover-icon" aria-hidden="true"><Sparkles size={24}/></span>
       <span className="nd-discover-copy">
         <b id="nd-discover-title">Find an event with AI</b>
-        <span id="nd-discover-text">Pick your interests or search for something specific. NinerDay ranks upcoming campus events by relevance and uses saved events to refine your matches.</span>
-        <span className="nd-discover-action" aria-hidden="true">Explore recommendations <ArrowRight size={16}/></span>
+        <span id="nd-discover-text">Get campus event recommendations based on your interests, search, and saved events.</span>
+        <span className="nd-discover-action" aria-hidden="true">Explore events <ArrowRight size={16}/></span>
       </span>
     </button>
     <CampusSnapshot occupancy={occupancy} campus={campus}/>
@@ -109,16 +132,12 @@ export function Today({favorites,campus,courses,saved,commute,occupancy,findEven
       <div>{favorites.places.map(place=><button key={place.id} onClick={()=>openPlace(place.id)}><Pin size={15}/> {place.name} <ChevronRight size={15}/></button>)}</div>
     </section>}
     <div className="nd-columns"><div className="nd-plan">
-      <section className="nd-next"><div aria-hidden="true" className="nd-date-stamp"><small>{dayLabel(date,{month:"short"})}</small><b>{Number(date.slice(-2))}</b></div><div className="nd-kicker"><CalendarDays size={16}/>{next?(next.kind==="In class"?"In progress":"Up next"):"My agenda"}</div>
-        <h2>{next?.title||(offset===0?"Your day is open":"Nothing planned")}</h2>
-        <p>{next?[next.kind,clockLabel(next.time)+" ET",next.place].filter(Boolean).join(" · "):"Your classes and saved events appear here."}</p>
-        <div className="nd-actions">{next?<button onClick={next.action}>{next.kind==="Saved event"?"Event details":"View schedule"} <ArrowRight size={16}/></button>:<button onClick={()=>schedule(date,true)}><Plus size={16}/> Add a class</button>}{building&&<button onClick={()=>openPlace(building.id)}><Map size={16}/> Locate class</button>}</div>
-      </section>
+      {!next&&agendaCard}
       {agenda.length>1&&<section className="nd-later"><h2>Later {offset===0?"today":"that day"}</h2>{agenda.slice(1).map(row=><button key={row.key} onClick={row.action}><time>{clockLabel(row.time)}</time><span><b>{row.title}</b><small>{[row.kind,row.place].filter(Boolean).join(" · ")}</small></span><ChevronRight size={16}/></button>)}</section>}
-      {nextDay&&<button className="nd-next-day" onClick={()=>setOffset(Array.from({length:7},(_,i)=>core.addDays(today,i+1)).indexOf(nextDay)+1)}>
+      {nextDay&&<button className="nd-next-day" onClick={()=>setDate(nextDay)}>
         <CalendarDays size={20}/><span><small>Next planned day</small><b>{dayLabel(nextDay,{weekday:"long",month:"short",day:"numeric"})}</b></span><ChevronRight size={18}/>
       </button>}
-      <button className="nd-next-day" onClick={()=>findEvents(date)}><Compass size={20}/><span><b>{offset===0?"Find events today":"Find events on "+dayLabel(date,{weekday:"long"})}</b></span><ChevronRight size={18}/></button>
+      {offset>=0&&<button className="nd-next-day" onClick={()=>findEvents(date)}><Compass size={20}/><span><b>{offset===0?"Find events today":"Find events on "+dayLabel(date,{weekday:"long"})}</b></span><ChevronRight size={18}/></button>}
     </div><CommutePanel campus={campus} commute={commute} openMap={openMap}/></div>
   </div>;
 }

@@ -35,3 +35,5 @@ npm run dev
 See [development and deployment](docs/development.md) for environment variable names, Supabase setup and API checks. The [Postman collection](postman_collection.json) exercises the deployed API. [D5 deployed parity results](evidence/d5-deployed-verification.json) document the three ranking replays.
 
 DTSC 3602, Group 13.
+
+Today can move between weeks or jump directly to a date. The campus map starts with UNC Charlotte Facilities aerial imagery. Use the map-style control to switch to OpenStreetMap streets. Atkins’ chart is an estimate for quick comparison, and the count comes from the live library feed.

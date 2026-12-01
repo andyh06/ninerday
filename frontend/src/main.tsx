@@ -5,6 +5,7 @@ import {
   ArrowRight,
   Bookmark,
   CalendarDays,
+  Search as SearchIcon,
   Check,
   Compass,
   House,
@@ -45,6 +46,8 @@ import {Dining,Facilities,useDiningOccupancy} from "./Widgets";
 import {readCourses,storeCourses,useCampus,places,core,type Tab,type Course} from "./companion";
 import "./companion.css";
 import "./discovery.css";
+import "./interface.css";
+
 import {downloadCalendar} from "./eventCalendar";
 import {useFavoritePlaces} from "./userPlaces";
 import {hasFreeFood} from "./eventPerks";
@@ -371,12 +374,12 @@ function App() {
             <span className="mark">
               <Sunrise size={23} />
             </span>
-            <div className="wordmark">NinerDay<small>Unofficial student companion</small></div>
+            <div className="wordmark">NinerDay</div>
           </div>
           <nav aria-label="Main">{nav}</nav><div className="head-actions"><button aria-label="Saved events" aria-current={tab==="Saved"?"page":undefined} onClick={()=>setTab("Saved")}><Bookmark size={20}/></button><button aria-label="About NinerDay" onClick={()=>setTab("About")}><Info size={19}/></button></div>
         </div>
       </header>
-      <main>
+      <main data-page={tab.toLowerCase()}>
         {tab==="Today"&&<Today favorites={favorites} occupancy={occupancy} discoverEvents={()=>{resetDeck();setFilters(initial);setSource("All sources");setKeyword("");setRankedList(false);selectView("discover");openTab("Events")}} findEvents={findEvents} openPlace={openPlace} campus={campus} courses={courses} saved={saved} commute={commute} schedule={showSchedule} openMap={openCommute} openEvent={setDetail}/>}
         {tab==="Schedule"&&<Schedule initialDay={scheduleDay} adding={addingClass} courses={courses} update={updateCourses} onMap={openPlace}/>}
         {tab==="Dining"&&<Dining favorites={favorites} occupancy={occupancy} campus={campus} openPlace={openPlace}/>}
@@ -390,19 +393,21 @@ function App() {
                 <button aria-pressed={view==="discover"&&rankedList} onClick={()=>{if(view!=="discover")resetDeck();setRankedList(true);selectView("discover")}}><List size={17}/> Ranked List</button>
                 <button aria-pressed={view==="browse"} onClick={()=>{if(view!=="browse")resetDeck();setRankedList(false);selectView("browse")}}><CalendarDays size={17}/> By Date</button>
               </div>
-              <p className="events-mode-copy">{view==="browse"?"All upcoming events in date order.":rankedList?"See all your recommendations in relevance order.":"Swipe right to save and left to skip. Interests, search words and saved events shape your recommendations."}</p>
+
               <form className="events-search" onSubmit={e=>{e.preventDefault();resetDeck();setFilters({...filters,free_text:keyword.trim()})}}>
                 <input type="search" maxLength={1000} aria-label="Search events" placeholder="Search events" value={keyword} onChange={e=>setKeyword(e.target.value)}/>
-                <Button type="submit">Search</Button>
+                <Button type="submit" aria-label="Search"><SearchIcon size={18}/></Button>
               </form>
               <div className="events-filter-row">
                 <button aria-pressed={filters.free_food_only} onClick={()=>{resetDeck();setFilters({...filters,free_food_only:!filters.free_food_only})}}><Utensils size={16}/> Free Food</button>
+                <select aria-label="Event dates" value={filters.date&&filters.date!==todayET()?"custom":filters.through||""} onChange={e=>{if(e.target.value==="custom"){setEditor(true);return}resetDeck();setFilters({...filters,date:e.target.value?todayET():"",through:e.target.value})}}>
+                  <option value="">Any date</option><option value={todayET()}>Today only</option>
+                  <option value={core.addDays(todayET(),6)}>Next 7 days</option><option value={core.addDays(todayET(),29)}>Next 30 days</option>
+                  {filters.through&&filters.date===todayET()&&![todayET(),core.addDays(todayET(),6),core.addDays(todayET(),29)].includes(filters.through)&&<option value={filters.through}>Selected dates</option>}
+                  <option value="custom">Custom dates</option>
+                </select>
                 <Button variant="outline" onClick={() => setEditor(true)}><SlidersHorizontal size={16}/> Filters</Button>
               </div>
-              <div className="events-filter-row" role="group" aria-label="Date range">
-                {[["Any date",""],["Today only",todayET()],["Next 7 days",core.addDays(todayET(),6)]].map(([label,end])=><Button key={label} variant="outline" aria-pressed={filters.through===end&&(!end||filters.date===todayET())} onClick={()=>{resetDeck();setFilters({...filters,date:end?todayET():"",through:end})}}>{label}</Button>)}
-              </div>
-              {view==="discover"&&<details className="match-explanation"><summary>How event ranking works</summary><p>The trained model scores events in the first two weeks using your interests, search words, saved events, and listing details. Higher scores appear first. Later matches appear by date. The model learned from AI-assigned relevance judgments. The Free Food filter checks organizer wording independently of the score.</p></details>}
               {filters.through&&<p className="event-window">{filters.date===filters.through?"Showing "+formatET(filters.through+"T12:00:00Z",{weekday:"long",month:"short",day:"numeric"}):"Showing your selected dates"} <button onClick={()=>{resetDeck();setFilters({...filters,date:"",through:""})}}>Clear dates</button></p>}
               <div className="chips topic-scroll">
                 {topics.map((t) => {
@@ -487,26 +492,13 @@ function App() {
                 ))}
               </ol>{tab==="Events"&&listMode&&search.state==="ready"&&search.more&&listRows.length<=2000&&<Button variant="outline" onClick={()=>{setPreviousPages(listRows);setBatch(listRows.map(e=>e.event_id))}}>Show more events</Button>}</>
             )}
-          </section>
-        )}
-        {tab === "About" && (
-          <section className="campus-tools" aria-labelledby="campus-heading">
-            <h1 id="campus-heading">Around campus</h1>
-            <div className="resource-list">
-              {resources.map(([name, detail, href, Icon]) => (
-                <a key={href} href={href} target="_blank" rel="noreferrer">
-                  <Icon size={23} aria-hidden="true" />
-                  <span><strong>{name}</strong><small>{detail}</small></span>
-                  <ArrowUpRight size={16} aria-hidden="true" />
-                </a>
-              ))}
-            </div>
+          {tab==="Events"&&view==="discover"&&<details className="match-explanation"><summary>How event ranking works</summary><p>The trained model scores events in the first two weeks using your interests, search words, saved events, and listing details. Higher scores appear first. Later matches appear by date. The model learned from AI-assigned relevance judgments. The Free Food filter checks organizer wording independently of the score.</p></details>}
           </section>
         )}
         {tab === "About" && (
           <article className="about">
-            <span className="eyebrow">About</span>
-            <h1>NinerDay</h1>
+
+            <h1 className="page-title">About NinerDay</h1>
             <p>An unofficial student companion for UNC Charlotte, built by Group 13 for DTSC 3602.</p>
             <Facilities campus={campus}/>
             <h2>Campus calendars</h2>
@@ -520,6 +512,20 @@ function App() {
               next search.
             </p>
           </article>
+        )}
+        {tab === "About" && (
+          <section className="campus-tools" aria-labelledby="campus-heading">
+            <h2 id="campus-heading">Campus resources</h2>
+            <div className="resource-list">
+              {resources.map(([name, detail, href, Icon]) => (
+                <a key={href} href={href} target="_blank" rel="noreferrer">
+                  <Icon size={23} aria-hidden="true" />
+                  <span><strong>{name}</strong><small>{detail}</small></span>
+                  <ArrowUpRight size={16} aria-hidden="true" />
+                </a>
+              ))}
+            </div>
+          </section>
         )}
         {detail&&<dialog className="event-dialog" ref={detailRef} onClose={()=>setDetail(null)}><div className="dialog-head"><span className="eyebrow">{detail.url?.includes("ninerengage")?"Niner Engage":"Campus Events"}</span><button aria-label="Close event" onClick={()=>setDetail(null)}><X size={20}/></button></div>{detail.image_url?.startsWith("https://")&&<img src={detail.image_url} alt="" onError={e=>{e.currentTarget.hidden=true}}/>}<h2>{detail.title}</h2>{hasFreeFood(detail.title,detail.description)&&<span className="free-food-tag">Free food</span>}<p>{formatET(detail.start_at,{weekday:"long",month:"long",day:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"})}</p><p>{detail.location||"Location not listed"}</p>{detail.description&&<p className="event-description">{detail.description}</p>}<div className="tags">{detail.topics.map(t=><span key={t}>{t}</span>)}</div><div className="actions"><Button onClick={()=>toggle(detail)}><Bookmark size={16}/>{saved.some(x=>x.event_id===detail.event_id)?"Unsave event":"Save event"}</Button>{detail.url&&/^https?:\/\//i.test(detail.url)&&<a href={detail.url} target="_blank" rel="noreferrer">Official event page ↗</a>}</div></dialog>}
         {notice && (

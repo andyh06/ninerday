@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from "react";
-import {ArrowLeft,ArrowUpRight,BookOpen,BedDouble,Building2,BusFront,CarFront,CalendarDays,Check,ChevronRight,Utensils,GraduationCap,Layers,LocateFixed,MapPin,Minus,Pin,Plus,Printer,Route,Search,X} from "lucide-react";
+import {ArrowLeft,ArrowUpRight,BookOpen,BedDouble,Building2,BusFront,CarFront,CalendarDays,Check,ChevronRight,Utensils,GraduationCap,Layers,LocateFixed,MapPin,Satellite,Minus,Pin,Plus,Printer,Route,Search,X} from "lucide-react";
 import iconArt from "./map-icons.json";
 import {places,routes,type Bus,type CampusState,type Place} from "./companion";
 import {buildingCalendar,calendarUrl,locationSearch,roomCalendars} from "./roomCalendars";
@@ -33,6 +33,7 @@ export function CampusMapView({favorites,campus,initialMode,initialCategory,sele
  const [panel,setPanel]=useState<string|null>(initialMode==="Places"?null:initialMode);
  const [q,setQ]=useState(""),[route,setRoute]=useState("All routes"),[vehicle,setVehicle]=useState(""),[message,setMessage]=useState(""),[position,setPosition]=useState<Coord|null>(null),[zoom,setZoom]=useState(16),[tileError,setTileError]=useState(false);
  const el=useRef<HTMLDivElement>(null),map=useRef<Layer|null>(null);
+ const [basemap,setBasemap]=useState<"aerial"|"streets">("aerial");
  const [outlines,setOutlines]=useState<[number,object][]>([]);
  const current=places.find(p=>p.id===selected),feeds=campus.value?.feeds;
  const buses=feeds?.buses.ok?feeds.buses.data:noBuses;
@@ -44,22 +45,35 @@ export function CampusMapView({favorites,campus,initialMode,initialCategory,sele
  useEffect(()=>{
    if(!el.current||!window.L)return;
    const L=window.L,m=L.map(el.current,{zoomControl:false,zoomAnimation:false,markerZoomAnimation:false,minZoom:12,maxZoom:19}).setView([35.3073,-80.7336],16);map.current=m;
-   let loaded=false;const tile=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · UNC Charlotte Facilities'}).addTo(m);
-   tile.on("tileload",()=>{loaded=true;setTileError(false)}).on("tileerror",()=>{if(!loaded)setTileError(true)});
    m.on("zoomend",()=>setZoom(m.getZoom()));const ro=new ResizeObserver(()=>m.invalidateSize());ro.observe(el.current);
    const controller=new AbortController();fetch("/campus/outlines.json",{signal:controller.signal}).then(r=>r.json()).then(setOutlines).catch(()=>{});
    return ()=>{controller.abort();ro.disconnect();m.remove();map.current=null};
  },[]);
  useEffect(()=>{
+   const m=map.current,L=window.L;
+   if(!m||!L)return;
+   const aerial=basemap==="aerial";
+   let loaded=false;
+   setTileError(false);
+   const tile=L.tileLayer(aerial?
+     "https://openmaps.uncc.edu/opengis/rest/services/Basemaps/Aerial_Basemap/MapServer/tile/{z}/{y}/{x}":
+     "https://tile.openstreetmap.org/{z}/{x}/{y}.png",{
+     maxZoom:19,
+     attribution:aerial?'<a href="https://maps.charlotte.edu/">UNC Charlotte Facilities · aerial imagery</a>':'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · UNC Charlotte Facilities'
+   }).addTo(m);
+   tile.on("tileload",()=>{loaded=true;setTileError(false)}).on("tileerror",()=>{if(!loaded)setTileError(true)});
+   return ()=>{tile.remove()};
+ },[basemap]);
+ useEffect(()=>{
    const m=map.current,L=window.L;if(!m||!L)return;
    const group=L.layerGroup().addTo(m);
    for(const [kind,geometry] of outlines){
      const green=kind>=500;if(!green&&!enabled.some(x=>x==="Buildings"||x==="Classrooms"))continue;
-     L.geoJSON(geometry,{interactive:false,style:{color:green?"#9fbd95":"#879789",weight:1,fillColor:green?"#c7dcb0":"#d1d4c2",fillOpacity:.68}}).addTo(group);
+     L.geoJSON(geometry,{interactive:false,style:{color:green?"#9fbd95":"#879789",weight:1,fillColor:green?"#c7dcb0":"#d1d4c2",fillOpacity:basemap==="aerial"?.24:.68}}).addTo(group);
    }
    if(enabled.includes("Routes"))for(const r of routes.filter(r=>route==="All routes"||r.name===route))L.geoJSON(r.geometry,{interactive:false,style:{color:r.color,weight:5,opacity:.9}}).addTo(group);
    return ()=>group.remove();
- },[outlines,enabled,route]);
+ },[outlines,enabled,route,basemap]);
  useEffect(()=>{
    const m=map.current,L=window.L;if(!m||!L)return;const g=L.layerGroup().addTo(m);
    for(const p of places.filter(p=>enabled.includes(p.category)||p.id===selected)){
@@ -93,8 +107,8 @@ export function CampusMapView({favorites,campus,initialMode,initialCategory,sele
    <div className="map-canvas" ref={el} aria-label="Interactive campus map"/>
    <div className="map-toolbar"><button className="map-round" aria-label="Exit map" onClick={close}><ArrowLeft/></button><div className="map-search"><Search size={18}/><input aria-label="Find a place" placeholder="Search campus" type="search" value={q} onChange={e=>{setQ(e.target.value);setPanel(e.target.value?"Search":null)}}/></div><button className="map-round" aria-label="Map layers" aria-expanded={panel==="Layers"} onClick={()=>show("Layers")}><Layers/></button></div>
    <div className="map-quick">{["Transit","Parking","Places","Calendars"].map(name=><button className={panel===name?"on":""} key={name} onClick={()=>show(name)}>{name==="Transit"?<BusFront/>:name==="Parking"?<CarFront/>:name==="Calendars"?<CalendarDays/>:<MapPin/>}{name}</button>)}</div>
-   <div className="map-tools"><button aria-label="Zoom in" onClick={()=>map.current?.zoomIn()}><Plus/></button><button aria-label="Zoom out" onClick={()=>map.current?.zoomOut()}><Minus/></button><button aria-label="My location" onClick={locate}><LocateFixed/></button></div>
-   {(message||tileError)&&<div role="status" className="map-msg">{message||"Street tiles unavailable. Campus layers are still visible."}</div>}
+   <div className="map-tools"><button aria-label={basemap==="aerial"?"Switch to street map":"Switch to aerial map"} title={basemap==="aerial"?"Street map":"Aerial map"} onClick={()=>setBasemap(basemap==="aerial"?"streets":"aerial")}><Satellite/></button><button aria-label="Zoom in" onClick={()=>map.current?.zoomIn()}><Plus/></button><button aria-label="Zoom out" onClick={()=>map.current?.zoomOut()}><Minus/></button><button aria-label="My location" onClick={locate}><LocateFixed/></button></div>
+   {(message||tileError)&&<div role="status" className="map-msg">{message||"Base map unavailable. Try switching map styles."}</div>}
    {(panel||current||bus)&&<div className="map-sheet"><div className="sheet-head"><h2>{panel==="Search"?"Search results":panel==="Layers"?"Map layers":panel==="Transit"?"Niner Transit":panel==="Parking"?"Parking decks":panel==="Places"?"Campus places":panel==="Calendars"?"Building calendars":current?.name||bus?.route}</h2><button aria-label="Close map panel" onClick={()=>{setPanel(null);setQ("");choose("");setVehicle("")}}><X size={18}/></button></div>
     {panel==="Calendars"&&<ul className="map-calendars">{roomCalendars.map(([name,id])=><li key={id}><a href={calendarUrl(id)} target="_blank" rel="noreferrer">{name} <ArrowUpRight size={14}/></a></li>)}</ul>}
     {panel==="Layers"&&<div className="layer-list">{layers.map(l=><button key={l.id} aria-pressed={enabled.includes(l.id)} onClick={()=>layer(l.id)}><span style={{color:l.color}}><l.icon size={18}/>{l.name}</span>{enabled.includes(l.id)?<Check size={18}/>:<i/>}</button>)}</div>}

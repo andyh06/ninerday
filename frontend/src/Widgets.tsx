@@ -1,7 +1,7 @@
 import {Availability} from "./Availability";
 import {Menu} from "./Menu";
 import {useEffect,useState} from "react";
-import {ArrowRight,ArrowUpRight,BookOpen,MapPin,Pin,RefreshCw,Utensils} from "lucide-react";
+import {ArrowRight,ArrowUpRight,MapPin,Pin,RefreshCw} from "lucide-react";
 import {type CampusState,type Story,places} from "./companion";
 import type {FavoritePlaces} from "./userPlaces";
 import {formatET} from "./api";
@@ -51,29 +51,43 @@ export function useDiningOccupancy(active:boolean){
  return data;
 }
 type Occupancy=ReturnType<typeof useDiningOccupancy>;
-function HallOccupancy({data,hall}:{data:Occupancy;hall:typeof halls[number]}){
- const reading=data?.[hall.id];
- const current=reading&&Date.now()-Date.parse(reading.checked)<150000?reading:null;
- return <><small>{current?current.count+" / "+current.capacity+" inside":data?"Live count unavailable":"Checking live count…"}</small>
- {current&&current.capacity>0&&<meter className="nd-occupancy-meter" aria-label={hall.name+" occupancy"} min={0} max={current.capacity} value={Math.min(current.count,current.capacity)} low={current.capacity*.45} high={current.capacity*.8} optimum={0}/>}
- <a href={occupancyLink(hall.occupancy)} target="_blank" rel="noreferrer" aria-label={hall.name+" live occupancy"}>Live occupancy <ArrowUpRight size={13}/></a></>;
+function currentHall(data:Occupancy,id:string){
+ const reading=data?.[id];
+ return reading&&Date.now()-Date.parse(reading.checked)<150000?reading:null;
+}
+
+function OccupancyRing({fraction,label}:{fraction:number|null;label:string}){
+ const percent=fraction===null?null:Math.round(Math.min(1,Math.max(0,fraction))*100);
+ return <span className="occupancy-ring" role="img" aria-label={percent===null?label:label+" "+percent+" percent"}>
+   <span className="occupancy-arc" style={{background:percent===null?undefined:`conic-gradient(var(--ring-ink) ${percent}%, var(--ring-track) 0)`}}/>
+   <span aria-hidden="true">{percent===null?"–":percent+"%"}</span>
+ </span>;
 }
 
 export function CampusSnapshot({campus,occupancy}:{campus:CampusState;occupancy:Occupancy}){
  const library=campus.value?.feeds.library;
  const reading=campus.value?.feeds.libraryOccupancy;
- const crowd=reading?.ok?(reading.data.isOpen?reading.data.count?.toLocaleString("en-US")+" people inside":"Closed"):campus.libraryOccupancyLoading?"Checking live occupancy…":"Live occupancy unavailable";
+ const count=reading?.ok&&reading.data.isOpen?reading.data.count:null;
+ const crowd=count!==null?count.toLocaleString("en-US")+" inside":reading?.ok?"Closed":campus.libraryOccupancyLoading?"Checking…":"Count unavailable";
  return <section className="nd-snapshot" aria-labelledby="snapshot-title">
-   <div className="nd-section"><h2 id="snapshot-title">Campus now</h2></div>
+   <h2 id="snapshot-title">Campus now</h2>
    <div className="nd-snapshot-grid">
-    <article><BookOpen size={18}/><h3>Atkins Library</h3><strong>{library?.ok?library.data.label:pending(campus)}</strong>
+    <article className="campus-reading campus-reading-library">
+      <OccupancyRing fraction={count===null?null:count/3000} label={count===null?crowd:"Estimated library occupancy"}/>
+      <h3>Atkins Library</h3>
       <small>{crowd}</small>
+      {library?.ok&&<small>{library.data.label}</small>}
       <a href="https://atkinsreservations.charlotte.edu/" target="_blank" rel="noreferrer">Study rooms <ArrowUpRight size={13}/></a>
     </article>
-    {halls.map(hall=><article key={hall.id}><Utensils size={18}/><h3>{hall.name}</h3>
-      <HallOccupancy data={occupancy} hall={hall}/>
-      <a href={diningHours} target="_blank" rel="noreferrer" aria-label={hall.name+" dining hours"}>Dining hours <ArrowUpRight size={13}/></a>
-    </article>)}
+    {halls.map(hall=>{
+      const current=currentHall(occupancy,hall.id);
+      const status=current?current.count.toLocaleString("en-US")+" inside":occupancy?"Count unavailable":"Checking…";
+      return <article className="campus-reading" key={hall.id}>
+        <OccupancyRing fraction={current&&current.capacity>0?current.count/current.capacity:null} label={current?hall.name+" occupancy":status}/>
+        <h3>{hall.name}</h3><small>{status}</small>
+        <a href={occupancyLink(hall.occupancy)} target="_blank" rel="noreferrer" aria-label={hall.name+" live occupancy"}>Live count <ArrowUpRight size={13}/></a>
+      </article>;
+    })}
    </div>
  </section>;
 }
@@ -84,18 +98,22 @@ export function Facilities({campus}:{campus:CampusState}){
 export function Dining({campus,openPlace,occupancy,favorites}:{campus:CampusState;openPlace:(id:string)=>void;occupancy:Occupancy;favorites:FavoritePlaces}){
  const f=campus.value?.feeds;
  const [menu,setMenu]=useState("");
- return <><div className="page-top"><h1 className="page-title">Dining</h1><a href={diningHours} target="_blank" rel="noreferrer">All dining and café hours ↗</a></div>
- <div className="food-pair nd-dining">{halls.map(hall=><div key={hall.id}>
-    <h2>{hall.name}</h2><p>{hall.location}</p>
-    <div className="nd-dining-links">
-      <div><HallOccupancy data={occupancy} hall={hall}/></div>
-      <a href={diningHours} target="_blank" rel="noreferrer">Dining hours <ArrowUpRight size={15}/></a>
-      <button aria-expanded={menu===hall.id} onClick={()=>setMenu(menu===hall.id?"":hall.id)}>Today’s menu <ArrowRight size={15}/></button>
-      <button aria-pressed={favorites.ids.includes(hall.id)} onClick={()=>favorites.toggle(hall.id)}><Pin size={15}/>{favorites.ids.includes(hall.id)?"Pinned":"Pin "+hall.name}</button>
-      <button onClick={()=>openPlace(hall.id)}>View on map <MapPin size={15}/></button>
-    </div>
-    {menu===hall.id&&<Menu key={menu} hall={menu}/>}
- </div>)}</div>
+ return <><div className="page-top dining-heading"><h1 className="page-title">Dining</h1><a href={diningHours} target="_blank" rel="noreferrer">All dining and café hours <ArrowUpRight size={16}/></a></div>
+ <div className="nd-dining">{halls.map(hall=>{
+    const pinned=favorites.ids.includes(hall.id);
+    const current=currentHall(occupancy,hall.id);
+    return <article className="dining-hall" key={hall.id}>
+      <div className="dining-hall-head"><div><h2>{hall.name}</h2><p>{hall.location}</p></div>
+      <button className="hall-pin" aria-label={pinned?"Unpin "+hall.name:"Pin "+hall.name} aria-pressed={pinned} onClick={()=>favorites.toggle(hall.id)}><Pin size={18}/></button></div>
+      <a className="hall-reading" href={occupancyLink(hall.occupancy)} target="_blank" rel="noreferrer" aria-label={hall.name+" live occupancy"}>
+        <OccupancyRing fraction={current&&current.capacity>0?current.count/current.capacity:null} label="Occupancy"/>
+        <span><strong>{current?current.count.toLocaleString("en-US")+" inside":occupancy?"Count unavailable":"Checking live count…"}</strong>{current&&<small>Capacity {current.capacity.toLocaleString("en-US")}</small>}</span><ArrowUpRight size={16}/>
+      </a>
+      <div className="hall-actions"><button aria-expanded={menu===hall.id} onClick={()=>setMenu(menu===hall.id?"":hall.id)}>Today’s menu <ArrowRight size={15}/></button>
+      <button onClick={()=>openPlace(hall.id)}>View on map <MapPin size={15}/></button></div>
+      {menu===hall.id&&<Menu key={menu} hall={menu}/>}
+    </article>;
+ })}</div>
  {f?.closures?.ok&&<details><summary>Dining hall closures this academic year</summary><ul className="readings">{f.closures.data.map(r=><li key={r.dates}><span>{r.reason}</span><strong>{r.dates}</strong></li>)}</ul></details>}
  <details><summary>More dining locations</summary><div className="place-list">{places.filter(p=>p.category==="Dining"&&p.id!=="sovi"&&p.id!=="207").map(p=><button key={p.id} onClick={()=>openPlace(p.id)}>{p.name} <MapPin size={15}/></button>)}</div></details></>;
 }
