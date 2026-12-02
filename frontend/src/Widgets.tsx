@@ -104,10 +104,6 @@ function CampusMenu({hall,close}:{hall:(typeof halls)[number];close:()=>void}){
    <Menu hall={hall.id}/>
  </dialog>;
 }
-export function Facilities({campus}:{campus:CampusState}){
- const feed=campus.value?.feeds.recreation;
- return <details><summary>Recreation center hours</summary>{feed?.ok?feed.data.map(r=><section key={r.dates}><h3>{r.dates}</h3><ul>{r.days.map(day=><li key={day}>{day}</li>)}</ul></section>):<a href="https://urec.charlotte.edu/home/facilities-hours" target="_blank" rel="noreferrer">Official hours ↗</a>}</details>;
-}
 export function Dining({campus,openPlace,occupancy,favorites}:{campus:CampusState;openPlace:(id:string)=>void;occupancy:Occupancy;favorites:FavoritePlaces}){
  const f=campus.value?.feeds;
  const [menu,setMenu]=useState("");

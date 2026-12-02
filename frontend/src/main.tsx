@@ -42,7 +42,7 @@ import {CampusMapView} from "./CampusMap";
 import {SwipeDeck} from "./SwipeDeck";
 import {Schedule} from "./Schedule";
 import {Today, useHomeCommute} from "./Today";
-import {Dining,Facilities,useDiningOccupancy} from "./Widgets";
+import {Dining,useDiningOccupancy} from "./Widgets";
 import {readCourses,storeCourses,useCampus,places,core,type Tab,type Course} from "./companion";
 import "./companion.css";
 import "./discovery.css";
@@ -539,7 +539,6 @@ function App() {
 
             <h1 className="page-title">About NinerDay</h1>
             <p>An unofficial student companion for UNC Charlotte, built by Group 13 for DTSC 3602.</p>
-            <Facilities campus={campus}/>
             <h2>Campus calendars</h2>
             <p>Listings come from Niner Engage and the UNC Charlotte Campus Events calendar. The guide checks for updates every ten minutes while in use. Open an event title for the organizer’s latest details.</p>
             {search.state === "ready" && Object.entries(search.sources).map(([source, stamp]) =>
