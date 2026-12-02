@@ -91,7 +91,7 @@ try {
       parking:{ok:true,data:[{name:"Union Deck",percent:42}]},buses:{ok:true,data:[]},arrivals:{ok:true,data:{stop:"Student Union West",rows:[{route:"Gold",bus:"123",eta:"3 min"}]}},
       cafe:{ok:true,data:{label:"8 AM – 4 PM"}},library:{ok:true,data:{label:"7 AM – midnight"}},recreation:{ok:false},diningNews:{ok:true,data:[]},transitNews:{ok:true,data:[]}}}}));
     await page.goto(process.env.UI_BASE_URL || "http://127.0.0.1:" + server.address().port);
-    await page.getByRole("heading",{name:"Today",exact:true}).waitFor();
+    await page.getByRole("heading",{name:"What’s happening today",exact:true}).waitFor();
     await page.getByText("321 inside",{exact:true}).waitFor();
     await page.getByRole("button",{name:"Find an event with AI"}).waitFor();
     await page.getByRole("link",{name:"Campus now",exact:true}).click();
@@ -146,7 +146,7 @@ try {
     await page.reload();
     await page.getByText("42% available").waitFor();
     await page.getByRole("group",{name:"Choose an agenda day"}).getByRole("button").nth(1).click();
-    await page.getByRole("heading",{name:"Tomorrow",exact:true}).waitFor();
+    await page.getByRole("heading",{name:"What’s happening tomorrow",exact:true}).waitFor();
     assert.equal(last,undefined);
     await page.getByRole("button",{name:"View map"}).click();
     await page.getByRole("heading",{name:"Parking decks"}).waitFor();

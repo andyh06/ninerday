@@ -97,14 +97,14 @@ export function Today({date,setDate,favorites,campus,courses,saved,commute,occup
         .filter(day=>core.classesOnDate([c],day).length>0);
     })
   ].filter(day=>day>today).sort()[0]:undefined;
-  const heading=offset===0?"Today":offset===1?"Tomorrow":dayLabel(date,{weekday:"long"});
+  const heading="What’s happening "+(offset===0?"today":offset===1?"tomorrow":offset>1&&offset<7?"on "+dayLabel(date,{weekday:"long"}):"on "+dayLabel(date,{weekday:"long",month:"short",day:"numeric"}));
   const agendaCard=<section className="nd-next" data-empty={!next}><div aria-hidden="true" className="nd-date-stamp"><small>{dayLabel(date,{month:"short"})}</small><b>{Number(date.slice(-2))}</b></div><div className="nd-kicker"><CalendarDays size={16}/>{next?(next.kind==="In class"?"In progress":"Up next"):"My agenda"}</div>
-        <h2>{next?.title||(offset===0?"Your day is open":"Nothing planned")}</h2>
+        <h2>{next?.title||"Your day is open"}</h2>
         {next&&<p>{[next.kind,clockLabel(next.time)+" ET",next.place].filter(Boolean).join(" · ")}</p>}
         <div className="nd-actions">{next?<button onClick={next.action}>{next.kind==="Saved event"?"Event details":"View schedule"} <ArrowRight size={16}/></button>:<button onClick={()=>schedule(date,true)}><Plus size={16}/> Add a class</button>}{!next&&offset>=0&&<button onClick={()=>findEvents(date)}>{offset===0?"Find events today":"Find events on "+dayLabel(date,{weekday:"long"})} <ArrowRight size={16}/></button>}{building&&<button onClick={()=>openPlace(building.id)}><Map size={16}/> Locate class</button>}</div>
       </section>;
   return <div className="nd-home">
-    <div className="nd-heading"><div><p>{dayLabel(date,{month:"long",year:"numeric"})}</p><h1>{heading}</h1></div>{next&&<button className="nd-round" aria-label="Add a class to this day" onClick={()=>schedule(date,true)}><Plus size={24}/></button>}</div>
+    <div className="nd-heading"><div><h1>{heading}</h1></div>{next&&<button className="nd-round" aria-label="Add a class to this day" onClick={()=>schedule(date,true)}><Plus size={24}/></button>}</div>
     <nav className="nd-jumps" aria-label="On this page">
       <a href="#today-calendar"><CalendarDays size={15}/> Calendar</a>
       <a href="#today-campus"><BookOpen size={15}/> Campus now</a>

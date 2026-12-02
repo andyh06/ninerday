@@ -76,8 +76,8 @@ export function CampusSnapshot({campus,occupancy}:{campus:CampusState;occupancy:
     <article className="campus-reading campus-reading-library">
       <OccupancyRing fraction={count===null?null:count/3000} label={count===null?crowd:"Estimated library occupancy"}/>
       <h3>Atkins Library</h3>
-      <small>{crowd}</small>
-      {library?.ok&&<small>{library.data.label}</small>}
+      <small className="reading-count">{crowd}</small>
+      <small className="reading-detail">{library?.ok?library.data.label:"Hours unavailable"}</small>
       <a href="https://atkinsreservations.charlotte.edu/" target="_blank" rel="noreferrer">Study rooms <ArrowUpRight size={13}/></a>
     </article>
     {halls.map(hall=>{
@@ -85,7 +85,8 @@ export function CampusSnapshot({campus,occupancy}:{campus:CampusState;occupancy:
       const status=current?current.count.toLocaleString("en-US")+" inside":occupancy?"Count unavailable":"Checking…";
       return <article className="campus-reading" key={hall.id}>
         <OccupancyRing fraction={current&&current.capacity>0?current.count/current.capacity:null} label={current?hall.name+" occupancy":status}/>
-        <h3>{hall.name}</h3><small>{status}</small>
+        <h3>{hall.name}</h3><small className="reading-count">{status}</small>
+        <small className="reading-detail">{current?"Capacity "+current.capacity.toLocaleString("en-US"):hall.location}</small>
         <button className="snapshot-menu" onClick={()=>setMenu(hall)} aria-label={hall.name+" menu"}>Menu <ArrowRight size={13}/></button>
       </article>;
     })}

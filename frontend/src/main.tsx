@@ -12,7 +12,6 @@ import {
   Info,
   MapPin,
   SlidersHorizontal,
-  Sunrise,
   Map as CampusMap,
   Bus,
   Car,
@@ -43,6 +42,7 @@ import {SwipeDeck} from "./SwipeDeck";
 import {Schedule} from "./Schedule";
 import {Today, useHomeCommute} from "./Today";
 import {Dining,useDiningOccupancy} from "./Widgets";
+import {LogoMark} from "./Logo";
 import {readCourses,storeCourses,useCampus,places,core,type Tab,type Course} from "./companion";
 import "./companion.css";
 import "./discovery.css";
@@ -395,7 +395,7 @@ function App() {
         <div className="mast">
           <div className="brand">
             <span className="mark">
-              <Sunrise size={23} />
+              <LogoMark size={24} />
             </span>
             <div className="wordmark">NinerDay</div>
           </div>
