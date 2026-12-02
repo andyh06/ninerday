@@ -12,6 +12,8 @@ An unofficial UNC Charlotte student companion for campus events, dining, transit
 | **Map** | Find a residence hall, parking deck, or bus stop. Open public 25Live calendars or pin a dining or study spot. |
 | **Schedule** | Add recurring classes and open building directions. |
 
+Today can move between weeks or jump directly to a date. The campus map starts with UNC Charlotte Facilities aerial imagery. Use the map-style control to switch to OpenStreetMap streets. Atkins’ chart is an estimate for quick comparison, and the count comes from the live library feed.
+
 ## How event recommendations work
 
 The Events tab pulls current listings from UNC Charlotte Campus Events and Niner Engage. **For you** uses a fitted logistic regression model that considers interests, free-text preferences, and saved events. **By Date** shows listings chronologically. **Search** looks for keywords across both calendars and puts title and location matches ahead of description-only matches. It handles common alternate terms and a limited typo in a title or location. Your date, calendar, and Free Food filters still apply. The ranked view can use the Supabase Edge scorer when Modal is slow or unavailable. The Vercel request gives Modal 2.2 seconds after calendar data arrives. Scoring orders listings by likely relevance.
@@ -34,6 +36,9 @@ npm run dev
 
 See [development and deployment](docs/development.md) for environment variable names, Supabase setup and API checks. The [Postman collection](postman_collection.json) exercises the deployed API. The [latest Newman run](evidence/ninerday-postman-run.json) passed all 15 assertions. [D5 deployed parity results](evidence/d5-deployed-verification.json) document the three ranking replays.
 
+## AI use
+
+The December 2026 visual redesign (theme, logo and layout fixes) was made with help from Claude Code, an AI coding assistant. The changes are in [pull request #1](https://github.com/n-a-testing/ninerday/pull/1).
+
 DTSC 3602, Group 13.
 
-Today can move between weeks or jump directly to a date. The campus map starts with UNC Charlotte Facilities aerial imagery. Use the map-style control to switch to OpenStreetMap streets. Atkins’ chart is an estimate for quick comparison, and the count comes from the live library feed.
