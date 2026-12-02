@@ -47,6 +47,7 @@ import {readCourses,storeCourses,useCampus,places,core,type Tab,type Course} fro
 import "./companion.css";
 import "./discovery.css";
 import "./interface.css";
+import "./theme.css";
 
 import {downloadCalendar} from "./eventCalendar";
 import {useFavoritePlaces} from "./userPlaces";
